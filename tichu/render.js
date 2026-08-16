@@ -1,0 +1,302 @@
+// 티츄 렌더러 — export function render(S) 단일 진입점, 매 호출마다 전량 재그리기.
+// overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
+// 이 파일은 절대 건드리지 않는다.
+
+import { sortHand, classify } from "./rules.js?v=1";
+
+const el = (id) => document.getElementById(id);
+const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+const SPECIAL_LABEL = { 52: "마작", 53: "개", 54: "봉황", 55: "용" };
+
+const SCREENS = {
+  auth: "screen-auth",
+  connect: "screen-connect",
+  lobby: "screen-lobby",
+  game: "screen-game",
+};
+
+function rankLabelOf(rank) {
+  return RANK_LABEL[rank] || String(rank);
+}
+
+function cardEl(c) {
+  const div = document.createElement("div");
+  div.className = "card-t";
+  div.dataset.card = String(c);
+  if (c < 52) {
+    const suit = Math.floor(c / 13);
+    const rank = (c % 13) + 2;
+    div.classList.add("su" + suit);
+    const span = document.createElement("span");
+    span.className = "rank";
+    span.textContent = rankLabelOf(rank);
+    div.appendChild(span);
+  } else {
+    div.classList.add("sp");
+    div.textContent = SPECIAL_LABEL[c] || "?";
+  }
+  return div;
+}
+
+function lastNonPass(trick) {
+  for (let i = trick.length - 1; i >= 0; i--) {
+    if (!trick[i].isPass) return trick[i];
+  }
+  return null;
+}
+
+export function render(S) {
+  showScreen(S.screen);
+  if (S.screen === "lobby") renderLobby(S);
+  if (S.screen === "game") renderGame(S);
+}
+
+function showScreen(name) {
+  for (const key in SCREENS) {
+    const node = el(SCREENS[key]);
+    if (node) node.classList.toggle("hidden", key !== name);
+  }
+  document.body.classList.toggle("in-sheet", name === "game");
+}
+
+// ---------- 로비 ----------
+function renderLobby(S) {
+  el("lobby-code").textContent = S.room.code || "";
+  document.querySelectorAll("#lobby-seats .seat").forEach((seatEl) => {
+    const seat = Number(seatEl.dataset.seat);
+    const occupant = S.room.seats[seat];
+    const mine = seat === S.my.seat;
+    const nameEl = seatEl.querySelector(".seat-name");
+    nameEl.textContent = occupant ? occupant.nickname + (mine ? " (나)" : "") : "빈 자리";
+    seatEl.style.borderColor = mine ? "var(--accent)" : "";
+  });
+  el("btn-start").disabled = S.room.seats.filter(Boolean).length < 4;
+}
+
+// ---------- 게임 화면 ----------
+function renderGame(S) {
+  renderScoreboard(S);
+  renderOpponents(S);
+  renderTrick(S);
+  renderMyHand(S);
+  renderExchangeSlots(S);
+  renderControls(S);
+  renderGrandOverlay(S);
+  renderExchangeOverlay(S);
+  renderDragonOverlay(S);
+  renderScoreModal(S);
+  renderMatchEnd(S);
+  renderTurnIndicator(S);
+}
+
+function ensureScoreboard() {
+  let box = document.getElementById("js-scoreboard");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "js-scoreboard";
+    box.className = "hint";
+    const opponents = el("opponents");
+    opponents.parentNode.insertBefore(box, opponents);
+  }
+  return box;
+}
+
+function renderScoreboard(S) {
+  const box = ensureScoreboard();
+  const parts = ["A팀 " + S.game.scoreA + "점", "B팀 " + S.game.scoreB + "점"];
+  if (S.game.round.wishRank != null) parts.push("소원: " + rankLabelOf(S.game.round.wishRank));
+  box.textContent = parts.join(" · ");
+}
+
+function renderOpponents(S) {
+  const mySeat = S.my.seat ?? 0;
+  const order = [(mySeat + 3) % 4, (mySeat + 2) % 4, (mySeat + 1) % 4]; // 좌/맞은편/우
+  const opEls = document.querySelectorAll("#opponents .op");
+  opEls.forEach((opEl, i) => {
+    const seat = order[i];
+    opEl.dataset.seat = String(seat);
+    const p = S.game.players[seat];
+    opEl.querySelector(".op-name").textContent = p ? p.nickname : "";
+    opEl.querySelector(".op-count").textContent = p ? p.handCount + "장" : "";
+    const badge = opEl.querySelector(".op-tichu");
+    badge.textContent = "";
+    badge.className = "op-tichu";
+    if (p && p.tichu === 2) {
+      badge.textContent = "그랜드티츄";
+      badge.classList.add("b-grand");
+    } else if (p && p.tichu === 1) {
+      badge.textContent = "티츄";
+      badge.classList.add("b-tichu");
+    }
+  });
+}
+
+function renderTrick(S) {
+  const area = el("trick-area");
+  area.innerHTML = "";
+  const top = lastNonPass(S.game.trick);
+  if (!top) return;
+  const wrap = document.createElement("div");
+  wrap.className = "trick-play";
+  const cardsWrap = document.createElement("div");
+  cardsWrap.className = "trick-cards";
+  (top.cards || []).forEach((c) => cardsWrap.appendChild(cardEl(c)));
+  wrap.appendChild(cardsWrap);
+  const caption = document.createElement("div");
+  caption.className = "trick-caption";
+  const p = S.game.players[top.seat];
+  caption.textContent = (p ? p.nickname : "") + (top.seat === S.my.seat ? " (나)" : "");
+  wrap.appendChild(caption);
+  area.appendChild(wrap);
+}
+
+function isExchangeDone(S) {
+  const me = S.game.players[S.my.seat];
+  return me ? me.exchangeDone : false;
+}
+
+function placeHandInExchangeOverlay(handEl) {
+  const card = document.querySelector("#overlay-exchange .card");
+  const slots = el("exchange-slots");
+  if (card && handEl.parentNode !== card) card.insertBefore(handEl, slots);
+}
+function placeHandInGameNormal(handEl) {
+  const normal = el("game-normal");
+  const controls = el("game-controls");
+  if (normal && handEl.parentNode !== normal) normal.insertBefore(handEl, controls);
+}
+
+function renderMyHand(S) {
+  const handEl = el("my-hand");
+  const inExchange = S.game.round.phase === "exchange" && !isExchangeDone(S);
+  handEl.innerHTML = "";
+  if (inExchange) {
+    placeHandInExchangeOverlay(handEl);
+    const placed = new Set(Object.values(S.my.exchange).filter((v) => v != null));
+    sortHand(S.my.hand.filter((c) => !placed.has(c))).forEach((c) => handEl.appendChild(cardEl(c)));
+  } else {
+    placeHandInGameNormal(handEl);
+    sortHand(S.my.hand).forEach((c) => {
+      const node = cardEl(c);
+      if (S.my.selection.includes(c)) node.classList.add("sel");
+      handEl.appendChild(node);
+    });
+  }
+}
+
+function renderExchangeSlots(S) {
+  const labels = { left: "왼쪽", partner: "파트너", right: "오른쪽" };
+  document.querySelectorAll("#exchange-slots .exchange-slot").forEach((slotEl) => {
+    const key = slotEl.dataset.target;
+    const c = S.my.exchange[key];
+    slotEl.innerHTML = "";
+    if (c != null) {
+      slotEl.appendChild(cardEl(c));
+    } else {
+      const hint = document.createElement("p");
+      hint.className = "hint";
+      hint.textContent = labels[key];
+      slotEl.appendChild(hint);
+    }
+  });
+  const done = Object.values(S.my.exchange).every((v) => v != null);
+  el("btn-exchange-ok").disabled = !done;
+}
+
+function renderControls(S) {
+  const myTurn = S.game.round.turnSeat === S.my.seat;
+  const top = lastNonPass(S.game.trick);
+  const trickOpen = !!top;
+  const info = S.my.selection.length ? classify(S.my.selection) : null;
+  const bombSelected = !!info && (info.type === "bomb4" || info.type === "bombsf");
+  el("btn-play").disabled = !(S.my.selection.length > 0 && (myTurn || bombSelected));
+  el("btn-pass").disabled = !(myTurn && trickOpen && S.game.round.pendingDragonSeat == null);
+  const me = S.game.players[S.my.seat];
+  const canTichu =
+    !!me && me.tichu === 0 && S.my.hand.length === 14 && S.game.round.phase !== "grand";
+  el("btn-tichu").disabled = !canTichu;
+}
+
+function isGrandDecided(S) {
+  const me = S.game.players[S.my.seat];
+  return me ? me.grandDecided : false;
+}
+
+function renderGrandOverlay(S) {
+  const show = S.game.round.phase === "grand" && !isGrandDecided(S);
+  el("overlay-grand").classList.toggle("hidden", !show);
+  if (show) {
+    const box = el("grand-hand");
+    box.innerHTML = "";
+    sortHand(S.my.hand).forEach((c) => box.appendChild(cardEl(c)));
+  }
+}
+
+function renderDragonOverlay(S) {
+  const show = S.my.seat != null && S.game.round.pendingDragonSeat === S.my.seat;
+  el("overlay-dragon").classList.toggle("hidden", !show);
+}
+
+function renderExchangeOverlay(S) {
+  const show = S.game.round.phase === "exchange" && !isExchangeDone(S);
+  el("overlay-exchange").classList.toggle("hidden", !show);
+}
+
+function renderScoreModal(S) {
+  const show =
+    S.game.round.phase === "scored" && S.ui.scoreModalDismissedRound !== S.game.roundNo;
+  el("score-modal").classList.toggle("hidden", !show);
+  if (!show) return;
+  const body = el("score-body");
+  body.innerHTML = "";
+  const line = document.createElement("p");
+  line.textContent = "A팀 " + S.game.scoreA + "점 · B팀 " + S.game.scoreB + "점";
+  body.appendChild(line);
+  (S.game.players || []).forEach((p) => {
+    if (!p.tichu) return;
+    const row = document.createElement("p");
+    const success = S.game.round.outOrder && S.game.round.outOrder[0] === p.seat;
+    const label = p.tichu === 2 ? "그랜드티츄" : "티츄";
+    row.textContent = p.nickname + ": " + label + " " + (success ? "성공" : "실패");
+    body.appendChild(row);
+  });
+}
+
+function renderMatchEnd(S) {
+  const show = S.game.status === "finished";
+  el("match-end").classList.toggle("hidden", !show);
+  if (!show) return;
+  const box = el("match-result");
+  box.innerHTML = "";
+  const p = document.createElement("p");
+  const winner = S.game.winnerTeam === 0 ? "A팀" : S.game.winnerTeam === 1 ? "B팀" : "";
+  p.textContent = winner + " 승리! (A " + S.game.scoreA + " : B " + S.game.scoreB + ")";
+  box.appendChild(p);
+}
+
+function renderTurnIndicator(S) {
+  const box = el("turn-indicator-normal");
+  if (S.game.status === "finished") {
+    box.textContent = "게임 종료";
+    return;
+  }
+  if (S.my.seat != null && S.game.round.pendingDragonSeat === S.my.seat) {
+    box.textContent = "용을 상대에게 넘겨주세요.";
+    return;
+  }
+  if (S.game.round.phase === "grand") {
+    box.textContent = "그랜드 티츄를 선언하시겠습니까?";
+    return;
+  }
+  if (S.game.round.phase === "exchange") {
+    box.textContent = "교환할 카드 3장을 골라주세요.";
+    return;
+  }
+  const myTurn = S.game.round.turnSeat === S.my.seat;
+  const turnPlayer = S.game.players[S.game.round.turnSeat];
+  box.textContent = myTurn
+    ? "내 차례입니다!"
+    : turnPlayer
+    ? turnPlayer.nickname + "님의 차례입니다..."
+    : "";
+}
