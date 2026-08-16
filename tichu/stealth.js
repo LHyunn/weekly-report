@@ -3,23 +3,20 @@
 // (omok/app.js buildSheet()와 동일한 기법: 글자행/행번호/명시적 셀 너비/빈 셀로 뷰포트 채우기).
 // 리사이즈 시 재호출은 호출부(render.js/app.js) 책임 — 이 함수는 멱등적으로만 동작한다.
 //
-// 카드 → 품목코드: suit 0..3(옥/검/탑/별) → JD/SW/PG/ST + 2자리 랭크(예 ST-13).
-// 특수카드: MJ-01 마작, DG-00 개, PH-77 봉황, DR-99 용.
+// 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
+// 특수카드: MJ 마작, DG 개, PH 봉황, DR 용.
 
 import { sortHand } from "./rules.js?v=1";
 
 const el = (id) => document.getElementById(id);
 
-const SUIT_CODE = ["JD", "SW", "PG", "ST"];
-const SPECIAL_CODE = { 52: "MJ-01", 53: "DG-00", 54: "PH-77", 55: "DR-99" };
+const RANK_TEXT = { 11: "J", 12: "Q", 13: "K", 14: "A" };
+const SPECIAL_TEXT = { 52: "MJ", 53: "DG", 54: "PH", 55: "DR" };
 
-function cardCode(c) {
-  if (c < 52) {
-    const suit = Math.floor(c / 13);
-    const rank = (c % 13) + 2;
-    return SUIT_CODE[suit] + "-" + String(rank).padStart(2, "0");
-  }
-  return SPECIAL_CODE[c] || "??-00";
+function rankText(c) {
+  if (c >= 52) return SPECIAL_TEXT[c] || "??";
+  const rank = (c % 13) + 2;
+  return RANK_TEXT[rank] || String(rank);
 }
 
 function suitClass(c) {
@@ -90,7 +87,7 @@ function deadlineSeconds(S) {
 
 const ITEM_COLS = 14;
 
-// 고정 행 인덱스 (손패 목록 길이에 따라 버튼 행 위치만 뒤로 밀린다)
+// 고정 행 인덱스
 const ROW_TITLE = 0;
 const ROW_NOTE = 1;
 const ROW_STATUS = 2;
@@ -101,8 +98,9 @@ const ROW_TRICK_SECTION = 8;
 const ROW_TRICK_INFO = 9;
 const ROW_TRICK_ITEMS = 10;
 const ROW_HAND_SECTION = 11;
-const ROW_HAND_HEADER = 12;
-const ROW_HAND_START = 13;
+const ROW_HAND_INFO = 12;
+const ROW_HAND_ITEMS = 13;
+const ROW_BTN = 14;
 
 export function stealthButtonLabels(on) {
   const map = {
@@ -136,8 +134,7 @@ export function renderStealthGame(S) {
   if (stash && btnTichu) stash.appendChild(btnTichu);
 
   const hand = sortHand(S.my.hand || []);
-  const handCount = hand.length > 0 ? hand.length : 1;
-  const rowBtn = ROW_HAND_START + handCount;
+  const rowBtn = ROW_BTN;
   const fixedRowsTotal = rowBtn + 1;
 
   const fillerCols = Math.max(
@@ -240,8 +237,8 @@ export function renderStealthGame(S) {
   if (top && top.cards && top.cards.length) {
     top.cards.forEach((c, i) => {
       const td = cell(ROW_TRICK_ITEMS, 1 + i);
-      td.textContent = cardCode(c);
-      td.className = "xl-board-cell xs-item " + suitClass(c);
+      td.textContent = rankText(c);
+      td.className = "xl-board-cell xs-item xs-rank-cell " + suitClass(c);
     });
   } else {
     const td = cell(ROW_TRICK_ITEMS, 1);
@@ -249,33 +246,32 @@ export function renderStealthGame(S) {
     td.className = "xl-note";
   }
 
-  // ---- 담당 재고 목록 (내 손패, 행별 항목) ----
+  // ---- 담당 재고 목록 (내 손패, 가로 한 줄 — 랭크 표기, 수트는 셀 색) ----
   cell(ROW_HAND_SECTION, 0).textContent = "담당 재고 목록";
   cell(ROW_HAND_SECTION, 0).className = "xs-section";
 
-  cell(ROW_HAND_HEADER, 0).textContent = "품목코드";
-  cell(ROW_HAND_HEADER, 0).className = "xl-label";
-  cell(ROW_HAND_HEADER, 1).textContent = "수량";
-  cell(ROW_HAND_HEADER, 1).className = "xl-label";
-  cell(ROW_HAND_HEADER, 2).textContent = "비고";
-  cell(ROW_HAND_HEADER, 2).className = "xl-label";
-
   const selection = new Set(S.my.selection || []);
+  cell(ROW_HAND_INFO, 0).textContent = "보유";
+  cell(ROW_HAND_INFO, 0).className = "xl-label";
+  cell(ROW_HAND_INFO, 1).textContent = hand.length + "건";
+  cell(ROW_HAND_INFO, 2).textContent = "선택";
+  cell(ROW_HAND_INFO, 2).className = "xl-label";
+  cell(ROW_HAND_INFO, 3).textContent = selection.size + "건";
+
+  cell(ROW_HAND_ITEMS, 0).textContent = "품목코드";
+  cell(ROW_HAND_ITEMS, 0).className = "xl-label";
   if (hand.length === 0) {
-    cell(ROW_HAND_START, 0).textContent = "보유 재고 없음";
-    cell(ROW_HAND_START, 0).className = "xl-note";
+    cell(ROW_HAND_ITEMS, 1).textContent = "보유 재고 없음";
+    cell(ROW_HAND_ITEMS, 1).className = "xl-note";
   } else {
     hand.forEach((c, i) => {
-      const r = ROW_HAND_START + i;
-      const isSel = selection.has(c);
-      const codeCell = cell(r, 0);
-      codeCell.textContent = cardCode(c);
-      codeCell.dataset.card = String(c);
-      codeCell.className = "xl-board-cell xs-item xs-clickable " + suitClass(c) + (isSel ? " xl-sel" : "");
-      cell(r, 1).textContent = "1 EA";
-      const noteCell = cell(r, 2);
-      noteCell.textContent = isSel ? "선택됨" : "";
-      noteCell.className = isSel ? "xl-legend-me" : "";
+      const td = cell(ROW_HAND_ITEMS, 1 + i);
+      td.textContent = rankText(c);
+      td.dataset.card = String(c);
+      td.className =
+        "xl-board-cell xs-item xs-clickable xs-rank-cell " +
+        suitClass(c) +
+        (selection.has(c) ? " xl-sel" : "");
     });
   }
 

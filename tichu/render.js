@@ -2,8 +2,8 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify } from "./rules.js?v=4";
-import { renderStealthGame } from "./stealth.js?v=4";
+import { sortHand, classify } from "./rules.js?v=5";
+import { renderStealthGame } from "./stealth.js?v=5";
 
 const el = (id) => document.getElementById(id);
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
