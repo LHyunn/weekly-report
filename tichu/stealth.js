@@ -7,7 +7,7 @@
 // — 멀리서 봤을 때 일하는 화면으로 보이는 것이 목적이지, 단어 단위 치환이 목적이 아님.
 // 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
 
-import { sortHand, playableBombSet, comboName } from "./rules.js?v=9";
+import { sortHand, playableBombSet, comboName } from "./rules.js?v=10";
 
 const el = (id) => document.getElementById(id);
 // '님'으로 끝나는 닉네임(과장님 등)에 호칭이 중복 붙는 것 방지
@@ -164,6 +164,14 @@ export function renderStealthGame(S) {
     if (clickable) s.dataset.card = String(c);
     return s;
   };
+  // 긴 텍스트용 가로 병합 셀 (조합명 등 — 64px 단일 셀에서 잘리지 않게)
+  const wideCell = (r, c, span) => {
+    const td = rows[r].cells[1 + c];
+    td.colSpan = span;
+    td.className = "xs-item-strip";
+    for (let i = 0; i < span - 1; i++) rows[r].cells[1 + c + 1].remove();
+    return td;
+  };
 
   // ---- 제목/메모 ----
   cell(ROW_TITLE, 0).textContent = "월간 재고 현황";
@@ -240,7 +248,7 @@ export function renderStealthGame(S) {
   cell(ROW_TRICK_ITEMS, 0).textContent = "품목코드";
   cell(ROW_TRICK_ITEMS, 0).className = "xl-label";
   const trickCombo = top ? comboName(top.cards || []) : null;
-  if (trickCombo) cell(ROW_TRICK_INFO, 4).textContent = trickCombo;
+  if (trickCombo) wideCell(ROW_TRICK_INFO, 4, 4).textContent = trickCombo;
   const trickTd = mergeItemCols(ROW_TRICK_ITEMS);
   if (top && top.cards && top.cards.length) {
     top.cards.forEach((c) => trickTd.appendChild(cardChip(c, false)));
@@ -267,7 +275,7 @@ export function renderStealthGame(S) {
   cell(ROW_HAND_INFO, 2).className = "xl-label";
   cell(ROW_HAND_INFO, 3).textContent = selCount + (inExchange ? "/3건" : "건");
   if (!inExchange && S.game.round.phase === "play" && selection.size > 0) {
-    cell(ROW_HAND_INFO, 4).textContent = comboName(S.my.selection) || "유효하지 않은 조합";
+    wideCell(ROW_HAND_INFO, 4, 4).textContent = comboName(S.my.selection) || "유효하지 않은 조합";
   }
 
   cell(ROW_HAND_ITEMS, 0).textContent = "품목코드";

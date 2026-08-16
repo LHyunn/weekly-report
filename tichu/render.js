@@ -2,8 +2,8 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify, beats, playableBombSet, comboName, DOG } from "./rules.js?v=9";
-import { renderStealthGame } from "./stealth.js?v=9";
+import { sortHand, classify, beats, playableBombSet, comboName, DOG } from "./rules.js?v=10";
+import { renderStealthGame } from "./stealth.js?v=10";
 
 const el = (id) => document.getElementById(id);
 // '님'으로 끝나는 닉네임(과장님 등)에 호칭이 중복 붙는 것 방지
@@ -230,8 +230,10 @@ function placeHandInExchangeOverlay(handEl) {
 }
 function placeHandInGameNormal(handEl) {
   const normal = el("game-normal");
-  const controls = el("game-controls");
-  if (normal && handEl.parentNode !== normal) normal.insertBefore(handEl, controls);
+  // 정적 마크업 순서(my-hand → sel-combo → game-controls) 복원 — 앵커가 controls면
+  // 교환 왕복 후 my-hand가 sel-combo 뒤로 삽입된다
+  const anchor = el("sel-combo");
+  if (normal && handEl.parentNode !== normal) normal.insertBefore(handEl, anchor);
 }
 
 function renderMyHand(S) {

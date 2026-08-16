@@ -18,10 +18,10 @@
 // - S.game.status/winnerTeam, S.ui.scoreModalDismissedRound는 지시된 S 모양(core)에는 없지만
 //   match-end/score-modal 표시에 꼭 필요해 최소한으로 추가한 필드다.
 
-import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=9";
-import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=9";
-import { classify, wishObliged, MAHJONG } from "./rules.js?v=9";
-import { render } from "./render.js?v=9";
+import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=10";
+import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=10";
+import { classify, wishObliged, MAHJONG } from "./rules.js?v=10";
+import { render } from "./render.js?v=10";
 
 const PENDING_NICK_KEY = "tichu-pending-nick";
 
@@ -790,7 +790,7 @@ draw();
 boot();
 
 // ---------- 새 버전 감지 ----------
-const APP_VERSION = 9;
+const APP_VERSION = 10;
 function reloadForUpdate() {
   location.replace(location.pathname + "?u=" + Date.now());
 }

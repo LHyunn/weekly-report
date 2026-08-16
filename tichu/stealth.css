@@ -295,7 +295,7 @@ body.stealth .overlay .card-t .rank {
   display: block;
   text-align: center;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px; /* 시트 칩(.xs-rank-cell)과 동일 */
   font-weight: 700;
   line-height: 18px;
 }
@@ -328,16 +328,25 @@ body.stealth .overlay .card-t[data-card="55"] {
 
 body.stealth .overlay .card-t[data-card="52"]::after { content: none; }
 
-/* 칩은 겹치지 않고 나란히 */
+/* 칩은 겹치지 않고 나란히 — width:auto는 일반 모드의 46px 축소 규칙(ID 특이도) 상쇄용 */
 body.stealth #grand-hand .card-t,
 body.stealth #overlay-exchange #my-hand .card-t {
+  width: auto;
   margin-left: 0;
   margin-right: 3px;
 }
 
-/* 선택 상태 = 엑셀 셀 선택 테두리 (카드 들어올림 대신) */
-body.stealth .overlay .card-t:hover { transform: none; }
-body.stealth .overlay .card-t.sel {
+/* 선택 상태 = 엑셀 셀 선택 테두리 (카드 들어올림 대신).
+   교환 다이얼로그의 #my-hand는 style.css의 ID 셀렉터(hover 리프트/sel 리프트)가 이기므로
+   같은 무효화를 ID 특이도로 한 번 더 선언한다. */
+body.stealth .overlay .card-t:hover,
+body.stealth #overlay-exchange #my-hand .card-t:hover {
+  transform: none;
+  z-index: auto;
+}
+
+body.stealth .overlay .card-t.sel,
+body.stealth #overlay-exchange #my-hand .card-t.sel {
   transform: none;
   box-shadow: none;
   outline: 2px solid var(--xl-green);
