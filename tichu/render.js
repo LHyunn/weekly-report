@@ -2,8 +2,8 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify } from "./rules.js?v=2";
-import { renderStealthGame } from "./stealth.js?v=2";
+import { sortHand, classify } from "./rules.js?v=3";
+import { renderStealthGame } from "./stealth.js?v=3";
 
 const el = (id) => document.getElementById(id);
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -134,6 +134,11 @@ function renderOpponents(S) {
   opEls.forEach((opEl, i) => {
     const seat = order[i];
     opEl.dataset.seat = String(seat);
+    // 차례는 금빛 링으로 표시 (플레이 단계에서만)
+    opEl.classList.toggle(
+      "turn",
+      S.game.round.phase === "play" && S.game.round.turnSeat === seat
+    );
     const p = S.game.players[seat];
     opEl.querySelector(".op-name").textContent = p ? p.nickname : "";
     opEl.querySelector(".op-count").textContent = p ? p.handCount + "장" : "";
@@ -201,6 +206,11 @@ function renderMyHand(S) {
       handEl.appendChild(node);
     });
   }
+  // 내 차례면 손패 영역에 금빛 글로우
+  handEl.classList.toggle(
+    "turn",
+    S.game.round.phase === "play" && S.game.round.turnSeat === S.my.seat
+  );
 }
 
 function renderExchangeSlots(S) {

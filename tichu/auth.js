@@ -1,4 +1,4 @@
-import { sb, rpc } from "./net.js?v=2";
+import { sb, rpc } from "./net.js?v=3";
 
 export function getSession() {
   return sb.auth.getSession();

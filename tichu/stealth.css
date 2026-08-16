@@ -1,107 +1,258 @@
-/* 월루모드 전용 스타일 — stealth.js가 그리는 "재고 현황" 시트 + 대화상자 스킨.
-   기존 .xl-* 클래스(style.css)는 그대로 재사용하고, 신규 클래스는 .xs- 접두를 쓴다. */
+/* ============================================================
+   월루모드 — "잘 꾸민 엑셀 보고서"
+   화려함이 아니라 엑셀다운 정성: 진초록 섹션 밴드, 헤더 필,
+   수트별 조건부서식 톤, KPI 셀, 엑셀 대화상자풍 오버레이.
+   ============================================================ */
 
-/* 라이트 테마 변수 (조건부서식 배경 — 수트별) */
 body {
-  --xs-su0-bg: #d7f2e0; --xs-su0-tx: #1f7a3d; /* 옥/초록 */
-  --xs-su1-bg: #e2e4e8; --xs-su1-tx: #33383f; /* 검/회색 */
-  --xs-su2-bg: #dbe6fb; --xs-su2-tx: #2b62d6; /* 탑/파랑 */
-  --xs-su3-bg: #fbdbdd; --xs-su3-tx: #b0272f; /* 별/빨강 */
-  --xs-special-bg: #fff3cf; --xs-special-tx: #8a6d00;
+  --xs-band: #217346;          /* 섹션 밴드 (엑셀 강조 초록) */
+  --xs-band-tx: #ffffff;
+  --xs-head: #ddebe2;          /* 표 머리글 필 */
+  --xs-head-tx: #1d5c3c;
+  --xs-title: #1f3b2d;
+  --xs-su0-bg: #e7f3ea; --xs-su0-tx: #1e6b43;
+  --xs-su1-bg: #efefef; --xs-su1-tx: #3c4043;
+  --xs-su2-bg: #e8f0fb; --xs-su2-tx: #2e5e9e;
+  --xs-su3-bg: #fbeaea; --xs-su3-tx: #b03a31;
+  --xs-sp-bg: #fff3d6;  --xs-sp-tx: #8a5a00;
+  --xs-urgent-bg: #fde7e9; --xs-urgent-tx: #c00000;
+  --xs-dialog: #f0f0f0;
+  --xs-dialog-bar: #e3e3e3;
+  --xs-dialog-border: #9c9c9c;
 }
 
-/* 다크 테마 변수 */
 body[data-theme="dark"] {
-  --xs-su0-bg: #1d3b28; --xs-su0-tx: #7ee2a3;
-  --xs-su1-bg: #34373e; --xs-su1-tx: #c7cbd4;
-  --xs-su2-bg: #1c2c4d; --xs-su2-tx: #93b4ff;
-  --xs-su3-bg: #4a2024; --xs-su3-tx: #ff8f92;
-  --xs-special-bg: #4a4420; --xs-special-tx: #e8d377;
+  --xs-band: #2f8a57;
+  --xs-band-tx: #0e1512;
+  --xs-head: #2c3a31;
+  --xs-head-tx: #9fd4b4;
+  --xs-title: #cfe6d6;
+  --xs-su0-bg: #24382c; --xs-su0-tx: #7fd8a3;
+  --xs-su1-bg: #33363b; --xs-su1-tx: #c9ced6;
+  --xs-su2-bg: #26313f; --xs-su2-tx: #8fb6ec;
+  --xs-su3-bg: #3d2a29; --xs-su3-tx: #f19a92;
+  --xs-sp-bg: #3e3826;  --xs-sp-tx: #ecd28a;
+  --xs-urgent-bg: #46262a; --xs-urgent-tx: #ff8b8b;
+  --xs-dialog: #2b2d31;
+  --xs-dialog-bar: #232529;
+  --xs-dialog-border: #55585e;
 }
 
-/* ---- 품목코드 셀 (조건부 서식 위장) ---- */
-.xs-item { font-weight: 600; }
-.xs-clickable { cursor: pointer; }
-.xs-clickable:hover { outline: 1px solid var(--xl-green); outline-offset: -1px; }
-
-.xs-su0 { background: var(--xs-su0-bg); color: var(--xs-su0-tx); }
-.xs-su1 { background: var(--xs-su1-bg); color: var(--xs-su1-tx); }
-.xs-su2 { background: var(--xs-su2-bg); color: var(--xs-su2-tx); }
-.xs-su3 { background: var(--xs-su3-bg); color: var(--xs-su3-tx); }
-.xs-special { background: var(--xs-special-bg); color: var(--xs-special-tx); font-weight: 700; }
-
-/* 섹션 소제목 — 제목/메모와 같은 원리로 빈 옆 셀로 흘러넘침 */
-.xs-section {
+/* ---------- 보고서 타이포그래피 ---------- */
+.xl-title-cell {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--xs-title);
   text-align: left !important;
   overflow: visible !important;
   position: relative;
   z-index: 1;
-  font-weight: 700;
-  color: var(--xl-green);
 }
 
-/* 티츄 선언 등 긴급 상태 문구 */
-.xs-urgent { color: var(--xs-su3-tx); font-weight: 700; }
+.xl-note {
+  text-align: left !important;
+  color: var(--xl-head-text);
+  overflow: visible !important;
+  position: relative;
+  z-index: 1;
+  font-size: 12.5px;
+}
 
-/* ---- 월루모드: 오버레이(그랜드/교환/소원/용/점수)를 엑셀 대화상자풍으로 스킨 ----
-   게임 용어 텍스트는 그대로 두고 겉모습만 각진 시스템 대화상자로 바꾼다. */
-body.stealth .overlay .card {
-  padding: 0;
-  border-radius: 0;
+.xl-status-cell {
+  text-align: left !important;
+  font-style: italic;
+  color: var(--xl-head-text);
+  overflow: visible !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 섹션 밴드 / 표 머리글 ---------- */
+.xs-section {
+  background: var(--xs-band) !important;
+  color: var(--xs-band-tx) !important;
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-align: left !important;
+  border-color: var(--xs-band) !important;
+}
+
+.xl-label {
+  background: var(--xs-head);
+  color: var(--xs-head-tx);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+/* ---------- 품목(카드) 셀: 조건부서식 톤 ---------- */
+.xl-board-cell {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+
+.xs-item.xs-su0 { background: var(--xs-su0-bg); color: var(--xs-su0-tx); font-weight: 600; }
+.xs-item.xs-su1 { background: var(--xs-su1-bg); color: var(--xs-su1-tx); font-weight: 600; }
+.xs-item.xs-su2 { background: var(--xs-su2-bg); color: var(--xs-su2-tx); font-weight: 600; }
+.xs-item.xs-su3 { background: var(--xs-su3-bg); color: var(--xs-su3-tx); font-weight: 600; }
+.xs-item.xs-special { background: var(--xs-sp-bg); color: var(--xs-sp-tx); font-weight: 700; }
+
+.xs-clickable { cursor: cell; }
+
+/* 선택 셀 = 엑셀 셀 선택 테두리 + 채우기 핸들 */
+.xl-sel {
+  position: relative;
+  outline: 2px solid var(--xl-green);
+  outline-offset: -2px;
+}
+
+.xl-sel::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--xl-green);
+  border: 1px solid var(--xl-bg);
+}
+
+/* ---------- KPI / 상태 강조 ---------- */
+.xl-legend-me {
+  background: var(--xf-me-bg);
+  color: var(--xf-me-tx);
+  font-weight: 700;
+}
+
+.xl-legend-op {
+  background: var(--xf-op-bg);
+  color: var(--xf-op-tx);
+  font-weight: 700;
+}
+
+.xs-urgent {
+  background: var(--xs-urgent-bg);
+  color: var(--xs-urgent-tx);
+  font-weight: 700;
+}
+
+/* ---------- 시트 안 버튼: 윈폼 스타일 ---------- */
+.xl-btn-cell { padding: 2px !important; }
+
+.xl-btn-cell button,
+.xl-btn-cell #btn-play,
+.xl-btn-cell #btn-pass,
+.xl-btn-cell #btn-tichu {
+  width: 100%;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: 0;
+  background: var(--xl-btnface);
+  color: var(--xl-text);
   border: 1px solid var(--xl-btnborder);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-  animation: none; /* 시스템 대화상자는 튀는 등장 연출 없이 즉시 표시 */
+  border-radius: 3px;
+  cursor: pointer;
+  transition: none;
+  transform: none;
+}
+
+.xl-btn-cell button:hover,
+.xl-btn-cell #btn-play:hover,
+.xl-btn-cell #btn-pass:hover,
+.xl-btn-cell #btn-tichu:hover {
+  background: var(--xl-btnface-hover);
+  border-color: var(--xl-btnborder);
+  filter: none;
+  transform: none;
+}
+
+.xl-btn-cell button:disabled,
+.xl-btn-cell #btn-play:disabled,
+.xl-btn-cell #btn-pass:disabled,
+.xl-btn-cell #btn-tichu:disabled {
+  background: var(--xl-btnface);
+  color: var(--xl-head-text);
+  border-color: var(--xl-btnborder);
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ============================================================
+   월루모드 오버레이 = 엑셀 대화상자
+   ============================================================ */
+body.stealth .overlay {
+  backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.25);
+  animation: none;
+}
+
+body.stealth .overlay .card {
+  width: min(520px, 92vw);
+  background: var(--xs-dialog);
+  border: 1px solid var(--xs-dialog-border);
+  border-radius: 6px;
+  padding: 0 16px 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: none;
+  font-family: Calibri, "Segoe UI", "Malgun Gothic", sans-serif;
+  color: var(--xl-text);
 }
 
 body.stealth .overlay .card h2 {
-  position: relative;
-  margin: 0;
-  padding: 7px 34px 7px 12px;
-  background: var(--xl-head-bg);
-  color: var(--xl-text);
+  margin: 0 -16px 12px;
+  padding: 8px 14px;
+  background: var(--xs-dialog-bar);
+  border-bottom: 1px solid var(--xs-dialog-border);
+  border-radius: 6px 6px 0 0;
   font-size: 13px;
   font-weight: 600;
-  border-bottom: 1px solid var(--xl-btnborder);
-}
-
-/* 가짜 닫기 버튼 (시스템 버튼풍) */
-body.stealth .overlay .card h2::after {
-  content: "\2715";
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  background: var(--xl-btnface);
-  border: 1px solid var(--xl-btnborder);
   color: var(--xl-text);
-}
-
-body.stealth .overlay .card > *:not(h2) {
-  margin-left: 16px;
-  margin-right: 16px;
-}
-
-body.stealth .overlay .card > *:not(h2):first-of-type {
-  margin-top: 14px;
-}
-
-body.stealth .overlay .card > *:last-child {
-  margin-bottom: 16px;
 }
 
 body.stealth .overlay button {
-  border-radius: 2px;
-  background: var(--xl-btnface);
-  color: var(--xl-text);
-  border: 1px solid var(--xl-btnborder);
+  border-radius: 3px;
+  padding: 7px 14px;
+  font-size: 13px;
   font-weight: 600;
+  letter-spacing: 0;
+  background: var(--xl-btnface);
+  border: 1px solid var(--xl-btnborder);
+  color: var(--xl-text);
+  transition: none;
+  transform: none;
 }
 
-body.stealth .overlay button:hover { background: var(--xl-btnface-hover); }
+body.stealth .overlay button:hover {
+  background: var(--xl-btnface-hover);
+  filter: none;
+  transform: none;
+}
+
+body.stealth .overlay button:disabled {
+  opacity: 0.55;
+  background: var(--xl-btnface);
+  color: var(--xl-head-text);
+}
+
+/* 대화상자 안의 카드는 일반 카드 그대로(작게) — 게임 정보는 유지 */
+body.stealth .overlay .card-t {
+  width: 44px;
+  border-radius: 6px;
+}
+
+body.stealth #exchange-slots .exchange-slot {
+  background: var(--xl-bg);
+  border: 1px dashed var(--xl-btnborder);
+  border-radius: 4px;
+}
+
+body.stealth #wish-buttons button { font-family: Consolas, monospace; }
+
+body.stealth #match-result {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--xl-text);
+}
