@@ -3,11 +3,12 @@
 // (omok/app.js buildSheet()와 동일한 기법: 글자행/행번호/명시적 셀 너비/빈 셀로 뷰포트 채우기).
 // 리사이즈 시 재호출은 호출부(render.js/app.js) 책임 — 이 함수는 멱등적으로만 동작한다.
 //
-// 위장 원칙: 시트 구조(섹션/셀/리본)로만 위장하고 게임 어휘는 일반 모드와 동일하게 유지한다
-// — 멀리서 봤을 때 일하는 화면으로 보이는 것이 목적이지, 단어 단위 치환이 목적이 아님.
+// 위장 원칙: 위장은 순수 시각 구조(엑셀 크롬/그리드/셀 톤)가 전담한다. 시트 안 텍스트는
+// 게임 라벨 그대로 — 멀리서 봤을 때 일하는 화면으로 보이면 충분하고, 사무 용어 치환은 하지 않는다.
+// (창 제목/리본/시트탭 등 엑셀 크롬 자체의 텍스트는 위장 구조의 일부라 유지)
 // 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
 
-import { sortHand, playableBombSet, comboName } from "./rules.js?v=10";
+import { sortHand, playableBombSet, comboName } from "./rules.js?v=11";
 
 const el = (id) => document.getElementById(id);
 // '님'으로 끝나는 닉네임(과장님 등)에 호칭이 중복 붙는 것 방지
@@ -174,22 +175,22 @@ export function renderStealthGame(S) {
   };
 
   // ---- 제목/메모 ----
-  cell(ROW_TITLE, 0).textContent = "월간 재고 현황";
+  cell(ROW_TITLE, 0).textContent = "티츄";
   cell(ROW_TITLE, 0).className = "xl-title-cell";
 
-  cell(ROW_NOTE, 0).textContent = "기준일: 2026-08 · 단위: EA";
+  cell(ROW_NOTE, 0).textContent = "라운드 " + (S.game.roundNo || "-");
   cell(ROW_NOTE, 0).className = "xl-note";
 
   const myTeam = S.my.seat != null ? S.my.seat % 2 : 0;
   const aCell = cell(ROW_NOTE, 10);
-  aCell.textContent = "A라인 " + S.game.scoreA;
+  aCell.textContent = "A팀 " + S.game.scoreA + "점";
   aCell.className = myTeam === 0 ? "xl-legend-me" : "xl-legend-op";
   const bCell = cell(ROW_NOTE, 11);
-  bCell.textContent = "B라인 " + S.game.scoreB;
+  bCell.textContent = "B팀 " + S.game.scoreB + "점";
   bCell.className = myTeam === 1 ? "xl-legend-me" : "xl-legend-op";
 
-  // ---- 비고(상태) / 처리 기한 ----
-  cell(ROW_STATUS, 0).textContent = "비고";
+  // ---- 안내(상태) / 남은 시간 ----
+  cell(ROW_STATUS, 0).textContent = "안내";
   cell(ROW_STATUS, 0).className = "xl-label";
   const status = cell(ROW_STATUS, 1);
   const deadlineCellRef = cell(ROW_STATUS, 7); // colSpan으로 인덱스가 밀리기 전에 미리 참조 확보
@@ -200,26 +201,26 @@ export function renderStealthGame(S) {
 
   const deadline = deadlineSeconds(S);
   if (deadline != null) {
-    deadlineCellRef.textContent = "처리 기한 " + deadline + "초";
+    deadlineCellRef.textContent = "남은 시간 " + deadline + "초";
     deadlineCellRef.className = "xl-note";
   }
 
-  // ---- 지점별 잔여 (상대 3명) ----
-  cell(ROW_OPP_SECTION, 0).textContent = "지점별 잔여";
+  // ---- 상대 현황 (상대 3명) ----
+  cell(ROW_OPP_SECTION, 0).textContent = "상대 현황";
   cell(ROW_OPP_SECTION, 0).className = "xs-section";
 
-  cell(ROW_OPP_HEADER, 0).textContent = "구분";
+  cell(ROW_OPP_HEADER, 0).textContent = "자리";
   cell(ROW_OPP_HEADER, 0).className = "xl-label";
   cell(ROW_OPP_HEADER, 1).textContent = "닉네임";
   cell(ROW_OPP_HEADER, 1).className = "xl-label";
-  cell(ROW_OPP_HEADER, 2).textContent = "잔여";
+  cell(ROW_OPP_HEADER, 2).textContent = "장수";
   cell(ROW_OPP_HEADER, 2).className = "xl-label";
-  cell(ROW_OPP_HEADER, 3).textContent = "상태";
+  cell(ROW_OPP_HEADER, 3).textContent = "선언";
   cell(ROW_OPP_HEADER, 3).className = "xl-label";
 
   const mySeat = S.my.seat ?? 0;
   const order = [(mySeat + 3) % 4, (mySeat + 2) % 4, (mySeat + 1) % 4]; // 좌/건너편/우
-  const opLabels = ["좌측 지점", "건너편 지점", "우측 지점"];
+  const opLabels = ["왼쪽", "파트너", "오른쪽"];
   order.forEach((seat, i) => {
     const p = S.game.players[seat];
     const r = ROW_OPP_START + i;
@@ -232,20 +233,20 @@ export function renderStealthGame(S) {
     st.className = p && p.tichu ? "xs-urgent" : "";
   });
 
-  // ---- 금주 입고 내역 (마지막 유효 플레이) ----
-  cell(ROW_TRICK_SECTION, 0).textContent = "금주 입고 내역";
+  // ---- 현재 트릭 (마지막 유효 플레이) ----
+  cell(ROW_TRICK_SECTION, 0).textContent = "현재 트릭";
   cell(ROW_TRICK_SECTION, 0).className = "xs-section";
 
   const top = lastNonPass(S.game.trick || []);
   const fromPlayer = top ? S.game.players[top.seat] : null;
-  cell(ROW_TRICK_INFO, 0).textContent = "입고처";
+  cell(ROW_TRICK_INFO, 0).textContent = "낸 사람";
   cell(ROW_TRICK_INFO, 0).className = "xl-label";
   cell(ROW_TRICK_INFO, 1).textContent = fromPlayer ? fromPlayer.nickname : "-";
-  cell(ROW_TRICK_INFO, 2).textContent = "품목수";
+  cell(ROW_TRICK_INFO, 2).textContent = "장수";
   cell(ROW_TRICK_INFO, 2).className = "xl-label";
-  cell(ROW_TRICK_INFO, 3).textContent = top ? top.cards.length + "건" : "-";
+  cell(ROW_TRICK_INFO, 3).textContent = top ? top.cards.length + "장" : "-";
 
-  cell(ROW_TRICK_ITEMS, 0).textContent = "품목코드";
+  cell(ROW_TRICK_ITEMS, 0).textContent = "카드";
   cell(ROW_TRICK_ITEMS, 0).className = "xl-label";
   const trickCombo = top ? comboName(top.cards || []) : null;
   if (trickCombo) wideCell(ROW_TRICK_INFO, 4, 4).textContent = trickCombo;
@@ -253,12 +254,12 @@ export function renderStealthGame(S) {
   if (top && top.cards && top.cards.length) {
     top.cards.forEach((c) => trickTd.appendChild(cardChip(c, false)));
   } else {
-    trickTd.textContent = "입고 내역 없음";
+    trickTd.textContent = "낸 카드 없음";
     trickTd.className = "xl-note";
   }
 
-  // ---- 담당 재고 목록 (내 손패, 가로 한 줄 — 랭크 표기, 수트는 셀 색) ----
-  cell(ROW_HAND_SECTION, 0).textContent = "담당 재고 목록";
+  // ---- 내 손패 (가로 한 줄 — 랭크 표기, 수트는 셀 색) ----
+  cell(ROW_HAND_SECTION, 0).textContent = "내 손패";
   cell(ROW_HAND_SECTION, 0).className = "xs-section";
 
   const selection = new Set(S.my.selection || []);
@@ -270,19 +271,19 @@ export function renderStealthGame(S) {
     : selection.size;
   cell(ROW_HAND_INFO, 0).textContent = "보유";
   cell(ROW_HAND_INFO, 0).className = "xl-label";
-  cell(ROW_HAND_INFO, 1).textContent = hand.length + "건";
+  cell(ROW_HAND_INFO, 1).textContent = hand.length + "장";
   cell(ROW_HAND_INFO, 2).textContent = "선택";
   cell(ROW_HAND_INFO, 2).className = "xl-label";
-  cell(ROW_HAND_INFO, 3).textContent = selCount + (inExchange ? "/3건" : "건");
+  cell(ROW_HAND_INFO, 3).textContent = selCount + (inExchange ? "/3장" : "장");
   if (!inExchange && S.game.round.phase === "play" && selection.size > 0) {
     wideCell(ROW_HAND_INFO, 4, 4).textContent = comboName(S.my.selection) || "유효하지 않은 조합";
   }
 
-  cell(ROW_HAND_ITEMS, 0).textContent = "품목코드";
+  cell(ROW_HAND_ITEMS, 0).textContent = "카드";
   cell(ROW_HAND_ITEMS, 0).className = "xl-label";
   const handTd = mergeItemCols(ROW_HAND_ITEMS);
   if (hand.length === 0) {
-    handTd.textContent = "보유 재고 없음";
+    handTd.textContent = "남은 카드 없음";
     handTd.className = "xl-note";
   } else {
     const bombSet =
@@ -298,7 +299,7 @@ export function renderStealthGame(S) {
   }
 
   // ---- 조작 버튼 재부모화 (병합 셀 — '스몰 티츄'처럼 긴 라벨이 셀 폭에 잘리지 않게) ----
-  cell(rowBtn, 0).textContent = "처리";
+  cell(rowBtn, 0).textContent = "조작";
   cell(rowBtn, 0).className = "xl-label";
   const btnTd = mergeItemCols(rowBtn);
   btnTd.className = "xs-item-strip xl-btn-cell";
