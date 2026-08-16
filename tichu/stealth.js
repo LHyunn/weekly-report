@@ -6,7 +6,7 @@
 // 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
 // 특수카드: MJ 마작, DG 개, PH 봉황, DR 용.
 
-import { sortHand } from "./rules.js?v=1";
+import { sortHand, playableBombSet } from "./rules.js?v=6";
 
 const el = (id) => document.getElementById(id);
 
@@ -121,7 +121,7 @@ export function renderStealthGame(S) {
   const ROW_H = 25,
     ROWNUM_W = 32,
     LABEL_W = 96,
-    ITEM_W = 64,
+    ITEM_W = 48,
     CELL_W = 90;
 
   // 버튼이 이전 그리드 안에 있으면 innerHTML 교체 때 파괴되므로 먼저 대피
@@ -264,6 +264,10 @@ export function renderStealthGame(S) {
     cell(ROW_HAND_ITEMS, 1).textContent = "보유 재고 없음";
     cell(ROW_HAND_ITEMS, 1).className = "xl-note";
   } else {
+    const bombSet =
+      S.game.round.phase === "play" && S.game.round.pendingDragonSeat == null && S.my.seat != null
+        ? playableBombSet(hand, top ? top.cards : null, S.game.round.turnSeat === S.my.seat)
+        : new Set();
     hand.forEach((c, i) => {
       const td = cell(ROW_HAND_ITEMS, 1 + i);
       td.textContent = rankText(c);
@@ -271,7 +275,8 @@ export function renderStealthGame(S) {
       td.className =
         "xl-board-cell xs-item xs-clickable xs-rank-cell " +
         suitClass(c) +
-        (selection.has(c) ? " xl-sel" : "");
+        (selection.has(c) ? " xl-sel" : "") +
+        (bombSet.has(c) ? " xs-bomb" : "");
     });
   }
 

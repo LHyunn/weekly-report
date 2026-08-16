@@ -494,6 +494,23 @@ button:disabled {
   background: var(--gold);
 }
 
+/* 낼 수 있는 폭탄 구성 카드: 은은한 와인빛 글로우 */
+@keyframes bomb-glow {
+  from { box-shadow: 0 0 3px rgba(207, 82, 100, 0.35); }
+  to   { box-shadow: 0 0 12px rgba(207, 82, 100, 0.8); }
+}
+
+.card-t.bombable {
+  animation: bomb-glow 1.5s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-t.bombable {
+    animation: none;
+    box-shadow: 0 0 8px rgba(207, 82, 100, 0.6);
+  }
+}
+
 /* 내 티츄 선언 뱃지 */
 .my-tichu-badge {
   width: fit-content;

@@ -2,7 +2,7 @@
 import {
   MAHJONG, DOG, PHOENIX, DRAGON,
   rankOf, suitOf, isSpecial, sortHand, cardPoints,
-  classify, phoenixSinglePower, beats, isBomb,
+  classify, phoenixSinglePower, beats, isBomb, findBombs, playableBombSet,
   legalPlays, wishObliged, scoreRound, dogTarget,
 } from './rules.js';
 
@@ -395,6 +395,42 @@ test('dogTarget: 파트너 아웃 시 다음 생존자로', () => {
 
 test('dogTarget: 파트너와 그다음 좌석까지 아웃이면 그다음 생존자로(자기 자신 제외)', () => {
   assertEqual(dogTarget([2, 3], 0), 1);
+});
+
+// ---------------------------------------------------------------------------
+// J. findBombs / playableBombSet
+// ---------------------------------------------------------------------------
+
+test('findBombs: 같은 랭크 4장 = bomb4', () => {
+  const hand = [card(0, 9), card(1, 9), card(2, 9), card(3, 9), card(0, 2)];
+  assertEqual(findBombs(hand), [[card(0, 9), card(1, 9), card(2, 9), card(3, 9)]]);
+});
+
+test('findBombs: 같은 수트 5연속 = bombsf(최대 구간), 특수카드는 제외', () => {
+  const hand = [card(1, 2), card(1, 3), card(1, 4), card(1, 5), card(1, 6), PHOENIX, DRAGON];
+  assertEqual(findBombs(hand), [[card(1, 2), card(1, 3), card(1, 4), card(1, 5), card(1, 6)]]);
+});
+
+test('findBombs: 4연속/랭크 3장뿐이면 폭탄 없음', () => {
+  const hand = [card(1, 2), card(1, 3), card(1, 4), card(1, 5), card(0, 9), card(2, 9), card(3, 9)];
+  assertEqual(findBombs(hand), []);
+});
+
+test('playableBombSet: 열린 트릭(ladder)은 차례 밖이어도 폭탄 가능', () => {
+  const hand = [card(1, 2), card(1, 3), card(1, 4), card(1, 5), card(1, 6)];
+  const top = [card(0, 7), card(1, 7), card(0, 8), card(1, 8), card(0, 9), card(1, 9)];
+  assertEqual([...playableBombSet(hand, top, false)].sort((a, b) => a - b), hand);
+});
+
+test('playableBombSet: 빈 트릭 + 내 차례 아님 = 불가', () => {
+  const hand = [card(1, 2), card(1, 3), card(1, 4), card(1, 5), card(1, 6)];
+  assertEqual(playableBombSet(hand, null, false).size, 0);
+});
+
+test('playableBombSet: 더 큰 폭탄 톱은 못 이기면 제외', () => {
+  const hand = [card(0, 5), card(1, 5), card(2, 5), card(3, 5)]; // bomb4 power 105
+  const top = [card(1, 2), card(1, 3), card(1, 4), card(1, 5)].concat([card(1, 6)]); // bombsf
+  assertEqual(playableBombSet(hand, top, true).size, 0);
 });
 
 // ---------------------------------------------------------------------------

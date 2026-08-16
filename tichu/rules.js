@@ -185,6 +185,54 @@ export function isBomb(cards) {
   return !!c && (c.type === 'bomb4' || c.type === 'bombsf');
 }
 
+// 손에 있는 폭탄 후보 열거: 같은 랭크 4장 + 같은 수트 5연속 이상(최대 구간).
+export function findBombs(hand) {
+  const bombs = [];
+  const byRank = {};
+  const bySuit = [[], [], [], []];
+  for (const c of hand) {
+    if (c >= 52) continue;
+    const r = rankOf(c);
+    (byRank[r] || (byRank[r] = [])).push(c);
+    bySuit[suitOf(c)].push(c);
+  }
+  for (const r in byRank) {
+    if (byRank[r].length === 4) bombs.push(byRank[r].slice());
+  }
+  for (const cards of bySuit) {
+    const sorted = cards.slice().sort((a, b) => rankOf(a) - rankOf(b));
+    let run = [];
+    const flush = () => {
+      if (run.length >= 5) bombs.push(run);
+    };
+    for (const c of sorted) {
+      if (run.length && rankOf(c) === rankOf(run[run.length - 1]) + 1) {
+        run.push(c);
+      } else {
+        flush();
+        run = [c];
+      }
+    }
+    flush();
+  }
+  return bombs;
+}
+
+// 지금 낼 수 있는 폭탄에 속한 카드 집합.
+// topCards: 현재 트릭 톱의 카드 배열(트릭이 비었으면 null), myTurn: 내 차례 여부.
+// 트릭이 비어 있으면 리드로만(=내 차례일 때만) 폭탄을 낼 수 있고,
+// 트릭이 열려 있으면 차례와 무관하게 톱을 이기는 폭탄을 낼 수 있다.
+export function playableBombSet(hand, topCards, myTurn) {
+  const out = new Set();
+  if (!topCards && !myTurn) return out;
+  for (const bomb of findBombs(hand)) {
+    if (!topCards || beats(bomb, topCards)) {
+      for (const c of bomb) out.add(c);
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // 3. 봉황 싱글 파워 / beats
 // ---------------------------------------------------------------------------

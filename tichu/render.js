@@ -2,8 +2,8 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify } from "./rules.js?v=5";
-import { renderStealthGame } from "./stealth.js?v=5";
+import { sortHand, classify, beats, playableBombSet, DOG } from "./rules.js?v=6";
+import { renderStealthGame } from "./stealth.js?v=6";
 
 const el = (id) => document.getElementById(id);
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -44,6 +44,33 @@ function lastNonPass(trick) {
     if (!trick[i].isPass) return trick[i];
   }
   return null;
+}
+
+// 지금 이 선택을 내면 서버가 수리하는가 — 내기 버튼 점등 조건.
+// (소원 의무는 서버가 최종 강제하므로 여기서는 검사하지 않는다)
+function canPlaySelection(S) {
+  if (S.game.round.phase !== "play") return false;
+  if (S.game.round.pendingDragonSeat != null) return false;
+  const sel = S.my.selection;
+  if (!sel.length) return false;
+  const myTurn = S.game.round.turnSeat === S.my.seat;
+  const top = lastNonPass(S.game.trick);
+  if (sel.length === 1 && sel[0] === DOG) return myTurn && !top; // 개는 리드 전용
+  const info = classify(sel);
+  if (!info) return false;
+  if (!top) return myTurn;
+  const isBombSel = info.type === "bomb4" || info.type === "bombsf";
+  if (!myTurn && !isBombSel) return false;
+  return beats(sel, top.cards);
+}
+
+// 지금 낼 수 있는 폭탄 구성 카드 집합 (트릭이 열려 있으면 차례 밖이어도 가능)
+function bombHighlightSet(S) {
+  if (S.game.round.phase !== "play" || S.game.round.pendingDragonSeat != null || S.my.seat == null) {
+    return new Set();
+  }
+  const top = lastNonPass(S.game.trick);
+  return playableBombSet(S.my.hand, top ? top.cards : null, S.game.round.turnSeat === S.my.seat);
 }
 
 export function render(S) {
@@ -213,9 +240,11 @@ function renderMyHand(S) {
     sortHand(S.my.hand.filter((c) => !placed.has(c))).forEach((c) => handEl.appendChild(cardEl(c)));
   } else {
     placeHandInGameNormal(handEl);
+    const bombSet = bombHighlightSet(S);
     sortHand(S.my.hand).forEach((c) => {
       const node = cardEl(c);
       if (S.my.selection.includes(c)) node.classList.add("sel");
+      if (bombSet.has(c)) node.classList.add("bombable");
       handEl.appendChild(node);
     });
   }
@@ -247,11 +276,8 @@ function renderExchangeSlots(S) {
 
 function renderControls(S) {
   const myTurn = S.game.round.turnSeat === S.my.seat;
-  const top = lastNonPass(S.game.trick);
-  const trickOpen = !!top;
-  const info = S.my.selection.length ? classify(S.my.selection) : null;
-  const bombSelected = !!info && (info.type === "bomb4" || info.type === "bombsf");
-  el("btn-play").disabled = !(S.my.selection.length > 0 && (myTurn || bombSelected));
+  const trickOpen = !!lastNonPass(S.game.trick);
+  el("btn-play").disabled = !canPlaySelection(S);
   el("btn-pass").disabled = !(myTurn && trickOpen && S.game.round.pendingDragonSeat == null);
   const me = S.game.players[S.my.seat];
   // 스몰 티츄는 첫 카드를 내기 전(14장 보유)까지만 — 그 후엔 버튼 자체를 숨긴다
