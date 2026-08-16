@@ -3,15 +3,16 @@
 // (omok/app.js buildSheet()와 동일한 기법: 글자행/행번호/명시적 셀 너비/빈 셀로 뷰포트 채우기).
 // 리사이즈 시 재호출은 호출부(render.js/app.js) 책임 — 이 함수는 멱등적으로만 동작한다.
 //
+// 위장 원칙: 시트 구조(섹션/셀/리본)로만 위장하고 게임 어휘는 일반 모드와 동일하게 유지한다
+// — 멀리서 봤을 때 일하는 화면으로 보이는 것이 목적이지, 단어 단위 치환이 목적이 아님.
 // 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
-// 특수카드: MJ 마작, DG 개, PH 봉황, DR 용.
 
-import { sortHand, playableBombSet } from "./rules.js?v=7";
+import { sortHand, playableBombSet } from "./rules.js?v=8";
 
 const el = (id) => document.getElementById(id);
 
 const RANK_TEXT = { 11: "J", 12: "Q", 13: "K", 14: "A" };
-const SPECIAL_TEXT = { 52: "MJ", 53: "DG", 54: "PH", 55: "DR" };
+const SPECIAL_TEXT = { 52: "마작", 53: "개", 54: "봉황", 55: "용" };
 
 function rankText(c) {
   if (c >= 52) return SPECIAL_TEXT[c] || "??";
@@ -41,38 +42,35 @@ function lastNonPass(trick) {
   return null;
 }
 
+// 일반 모드(renderTurnIndicator/my-tichu 뱃지)와 같은 문구를 비고 셀 하나에 요약한다.
 function statusText(S) {
-  if (S.game.status === "finished") return "연간 결산 완료";
+  if (S.game.status === "finished") return "게임 종료";
   const phase = S.game.round.phase;
   const mySeat = S.my.seat;
   const me = mySeat != null ? S.game.players[mySeat] : null;
   let text;
   if (mySeat != null && S.game.round.pendingDragonSeat === mySeat) {
-    text = "긴급 이관 대기 · 처리 요망";
+    text = "용을 상대에게 넘겨주세요.";
   } else if (S.game.round.pendingDragonSeat != null) {
     const p = S.game.players[S.game.round.pendingDragonSeat];
-    text = (p ? p.nickname : "타 지점") + " 이관 처리 중";
+    text = (p ? p.nickname : "") + "님이 용을 넘기는 중...";
   } else if (phase === "grand" && me && !me.grandDecided) {
-    text = "특별승인 검토 필요";
+    text = "라지 티츄를 선언하시겠습니까?";
   } else if (phase === "exchange" && me && !me.exchangeDone) {
-    text = "물품 교환 대기 중";
+    text = "교환할 카드 3장을 골라주세요.";
   } else if (phase === "scored") {
-    text = "월차 정산 대기 · 결과 확인 요망";
+    text = "라운드 결과를 확인하세요.";
   } else {
     const myTurn = S.game.round.turnSeat === mySeat;
     const turnPlayer = S.game.players[S.game.round.turnSeat];
     text = myTurn
-      ? "검수 대기 1건 · 입력 요망"
+      ? "내 차례입니다!"
       : turnPlayer
-      ? turnPlayer.nickname + "님 검수 진행 중"
+      ? turnPlayer.nickname + "님의 차례입니다..."
       : "";
   }
-  if (phase !== "scored" && S.game.status !== "finished") {
-    if (me && me.tichu > 0) {
-      text += me.tichu === 2 ? " · 내 초긴급 발주 진행" : " · 내 긴급 발주 진행";
-    } else if ((S.game.players || []).some((p) => p.tichu > 0)) {
-      text += " · 긴급 발주 접수";
-    }
+  if (phase !== "scored" && S.game.status !== "finished" && me && me.tichu > 0) {
+    text += me.tichu === 2 ? " · 라지 티츄 선언 중" : " · 스몰 티츄 선언 중";
   }
   return text;
 }
@@ -101,18 +99,6 @@ const ROW_HAND_SECTION = 11;
 const ROW_HAND_INFO = 12;
 const ROW_HAND_ITEMS = 13;
 const ROW_BTN = 14;
-
-export function stealthButtonLabels(on) {
-  const map = {
-    "btn-play": ["내기", "승인"],
-    "btn-pass": ["패스", "보류"],
-    "btn-tichu": ["스몰 티츄", "긴급"],
-  };
-  for (const id in map) {
-    const btn = el(id);
-    if (btn) btn.textContent = on ? map[id][1] : map[id][0];
-  }
-}
 
 export function renderStealthGame(S) {
   const grid = el("sheet-grid");
@@ -232,7 +218,7 @@ export function renderStealthGame(S) {
     cell(r, 1).textContent = p ? p.nickname : "-";
     cell(r, 2).textContent = p ? p.handCount + "장" : "-";
     const st = cell(r, 3);
-    st.textContent = p && p.tichu === 2 ? "초긴급" : p && p.tichu === 1 ? "긴급" : "";
+    st.textContent = p && p.tichu === 2 ? "라지 티츄" : p && p.tichu === 1 ? "스몰 티츄" : "";
     st.className = p && p.tichu ? "xs-urgent" : "";
   });
 
@@ -299,7 +285,6 @@ export function renderStealthGame(S) {
   if (btnPass) cell(rowBtn, 2).appendChild(btnPass);
   cell(rowBtn, 3).className = "xl-btn-cell";
   if (btnTichu) cell(rowBtn, 3).appendChild(btnTichu);
-  stealthButtonLabels(true);
 }
 
 // 손패 셀 클릭 → 선택 토글 이벤트 발행 (app.js가 구독해 S.my.selection을 갱신).

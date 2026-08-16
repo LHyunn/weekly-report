@@ -2,8 +2,8 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify, beats, playableBombSet, DOG } from "./rules.js?v=7";
-import { renderStealthGame } from "./stealth.js?v=7";
+import { sortHand, classify, beats, playableBombSet, DOG } from "./rules.js?v=8";
+import { renderStealthGame } from "./stealth.js?v=8";
 
 const el = (id) => document.getElementById(id);
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -326,7 +326,7 @@ function renderScoreModal(S) {
     if (!p.tichu) return;
     const row = document.createElement("p");
     const success = S.game.round.outOrder && S.game.round.outOrder[0] === p.seat;
-    const label = p.tichu === 2 ? "그랜드티츄" : "티츄";
+    const label = p.tichu === 2 ? "라지 티츄" : "스몰 티츄";
     row.textContent = p.nickname + ": " + label + " " + (success ? "성공" : "실패");
     body.appendChild(row);
   });
@@ -355,7 +355,7 @@ function renderTurnIndicator(S) {
     return;
   }
   if (S.game.round.phase === "grand") {
-    box.textContent = "그랜드 티츄를 선언하시겠습니까?";
+    box.textContent = "라지 티츄를 선언하시겠습니까?";
     return;
   }
   if (S.game.round.phase === "exchange") {

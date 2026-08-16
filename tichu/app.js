@@ -18,11 +18,10 @@
 // - S.game.status/winnerTeam, S.ui.scoreModalDismissedRound는 지시된 S 모양(core)에는 없지만
 //   match-end/score-modal 표시에 꼭 필요해 최소한으로 추가한 필드다.
 
-import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=7";
-import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=7";
-import { classify, wishObliged, MAHJONG } from "./rules.js?v=7";
-import { render } from "./render.js?v=7";
-import { stealthButtonLabels } from "./stealth.js?v=7";
+import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=8";
+import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=8";
+import { classify, wishObliged, MAHJONG } from "./rules.js?v=8";
+import { render } from "./render.js?v=8";
 
 const PENDING_NICK_KEY = "tichu-pending-nick";
 
@@ -111,7 +110,6 @@ function setStealth(on) {
   document.title = on ? "재고집계.xlsx - Excel" : "티츄";
   el("btn-stealth").textContent = on ? "📊" : "👔";
   el("btn-stealth").title = on ? "월루모드 끄기" : "월루모드 켜기";
-  stealthButtonLabels(on);
   applyStealthClass();
 }
 function applyStealthClass() {
@@ -791,7 +789,7 @@ draw();
 boot();
 
 // ---------- 새 버전 감지 ----------
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 function reloadForUpdate() {
   location.replace(location.pathname + "?u=" + Date.now());
 }
