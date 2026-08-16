@@ -126,21 +126,9 @@ table#sheet td.xs-item-strip {
   vertical-align: middle;
 }
 
-/* 낼 수 있는 폭탄 구성 셀: 은은한 주황 테두리 글로우 */
-@keyframes xs-bomb-glow {
-  from { box-shadow: inset 0 0 0 1px rgba(197, 90, 17, 0.45); }
-  to   { box-shadow: inset 0 0 0 1px rgba(197, 90, 17, 0.9), 0 0 7px rgba(197, 90, 17, 0.5); }
-}
-
+/* 낼 수 있는 폭탄 구성 셀: 정적 주황 테두리 — 엑셀 셀은 깜빡이지 않으므로 애니메이션 금지 */
 .xs-bomb {
-  animation: xs-bomb-glow 1.6s ease-in-out infinite alternate;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xs-bomb {
-    animation: none;
-    box-shadow: inset 0 0 0 1px rgba(197, 90, 17, 0.8);
-  }
+  box-shadow: inset 0 0 0 2px rgba(197, 90, 17, 0.8);
 }
 
 /* 선택 셀 = 엑셀 셀 선택 테두리 + 채우기 핸들 */
@@ -187,8 +175,11 @@ table#sheet td.xs-item-strip {
 .xl-btn-cell #btn-play,
 .xl-btn-cell #btn-pass,
 .xl-btn-cell #btn-tichu {
-  width: 100%;
-  padding: 3px 8px;
+  width: auto;
+  min-width: 60px;
+  margin-right: 4px;
+  white-space: nowrap;
+  padding: 3px 10px;
   font-size: 12px;
   font-weight: 600;
   font-family: inherit;
@@ -228,11 +219,12 @@ table#sheet td.xs-item-strip {
    ============================================================ */
 body.stealth .overlay {
   backdrop-filter: none;
-  background: rgba(0, 0, 0, 0.25);
+  background: transparent; /* 실제 엑셀 모달은 배경을 어둡게 하지 않음 */
   animation: none;
 }
 
 body.stealth .overlay .card {
+  position: relative;
   width: min(520px, 92vw);
   background: var(--xs-dialog);
   border: 1px solid var(--xs-dialog-border);
@@ -280,11 +272,94 @@ body.stealth .overlay button:disabled {
   color: var(--xl-head-text);
 }
 
-/* 대화상자 안의 카드는 일반 카드 그대로(작게) — 게임 정보는 유지 */
+/* 위장 원칙: 대화상자 안의 카드도 시트의 품목코드 칩과 같은 형태로 —
+   실물 카드(크림 배경/수트 문양/부채꼴)가 시트 위에 뜨면 흘깃 봐도 게임으로 읽힌다 */
 body.stealth .overlay .card-t {
-  width: 44px;
-  border-radius: 6px;
+  width: auto;
+  min-width: 34px;
+  height: 20px;
+  aspect-ratio: auto;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--xl-bg);
+  border: 1px solid var(--xl-grid);
+  box-shadow: none;
+  font-family: Consolas, "Courier New", monospace;
 }
+
+body.stealth .overlay .card-t::before,
+body.stealth .overlay .card-t::after { content: none; }
+
+body.stealth .overlay .card-t .rank {
+  position: static;
+  display: block;
+  text-align: center;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+body.stealth .overlay .card-t.su0 { background: var(--xs-su0-bg); }
+body.stealth .overlay .card-t.su0 .rank { color: var(--xs-su0-tx); }
+body.stealth .overlay .card-t.su1 { background: var(--xs-su1-bg); }
+body.stealth .overlay .card-t.su1 .rank { color: var(--xs-su1-tx); }
+body.stealth .overlay .card-t.su2 { background: var(--xs-su2-bg); }
+body.stealth .overlay .card-t.su2 .rank { color: var(--xs-su2-tx); }
+body.stealth .overlay .card-t.su3 { background: var(--xs-su3-bg); }
+body.stealth .overlay .card-t.su3 .rank { color: var(--xs-su3-tx); }
+
+body.stealth .overlay .card-t.sp,
+body.stealth .overlay .card-t[data-card="52"],
+body.stealth .overlay .card-t[data-card="53"],
+body.stealth .overlay .card-t[data-card="54"],
+body.stealth .overlay .card-t[data-card="55"] {
+  writing-mode: horizontal-tb;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0;
+  text-indent: 0;
+  text-shadow: none;
+  background: var(--xs-sp-bg);
+  color: var(--xs-sp-tx);
+  border-color: var(--xl-grid);
+}
+
+body.stealth .overlay .card-t[data-card="52"]::after { content: none; }
+
+/* 칩은 겹치지 않고 나란히 */
+body.stealth #grand-hand .card-t,
+body.stealth #overlay-exchange #my-hand .card-t {
+  margin-left: 0;
+  margin-right: 3px;
+}
+
+/* 선택 상태 = 엑셀 셀 선택 테두리 (카드 들어올림 대신) */
+body.stealth .overlay .card-t:hover { transform: none; }
+body.stealth .overlay .card-t.sel {
+  transform: none;
+  box-shadow: none;
+  outline: 2px solid var(--xl-green);
+  outline-offset: -2px;
+}
+
+/* 다이얼로그 ✕ = 엑셀 대화상자 닫기 (라지 티츄에선 '선언 안 함'과 동일 동작) */
+body.stealth #btn-grand-close {
+  display: block;
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  width: 28px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  border-radius: 2px;
+  font-size: 12px;
+  color: var(--xl-text);
+}
+
+body.stealth #btn-grand-close:hover { background: #c42b1c; color: #fff; }
 
 body.stealth #exchange-slots .exchange-slot {
   background: var(--xl-bg);

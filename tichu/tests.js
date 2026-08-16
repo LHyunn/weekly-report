@@ -2,7 +2,7 @@
 import {
   MAHJONG, DOG, PHOENIX, DRAGON,
   rankOf, suitOf, isSpecial, sortHand, cardPoints,
-  classify, phoenixSinglePower, beats, isBomb, findBombs, playableBombSet,
+  classify, phoenixSinglePower, beats, isBomb, findBombs, playableBombSet, comboName,
   legalPlays, wishObliged, scoreRound, dogTarget,
 } from './rules.js';
 
@@ -431,6 +431,26 @@ test('playableBombSet: 더 큰 폭탄 톱은 못 이기면 제외', () => {
   const hand = [card(0, 5), card(1, 5), card(2, 5), card(3, 5)]; // bomb4 power 105
   const top = [card(1, 2), card(1, 3), card(1, 4), card(1, 5)].concat([card(1, 6)]); // bombsf
   assertEqual(playableBombSet(hand, top, true).size, 0);
+});
+
+// ---------------------------------------------------------------------------
+// K. comboName
+// ---------------------------------------------------------------------------
+
+test('comboName: 연속 페어는 랭크 범위 병기', () => {
+  const cards = [card(0, 7), card(1, 7), card(0, 8), card(1, 8), card(0, 9), card(1, 9)];
+  assertEqual(comboName(cards), '연속 페어 (7-9)');
+});
+
+test('comboName: 마작 최하단 스트레이트/개/무효', () => {
+  assertEqual(comboName([MAHJONG, card(0, 2), card(1, 3), card(2, 4), card(3, 5)]), '스트레이트 (1-5)');
+  assertEqual(comboName([DOG]), '개');
+  assertEqual(comboName([card(0, 2), card(1, 5)]), null);
+});
+
+test('comboName: 스티플 폭탄 범위 / 페어', () => {
+  assertEqual(comboName([card(1, 2), card(1, 3), card(1, 4), card(1, 5), card(1, 6)]), '폭탄 (2-6)');
+  assertEqual(comboName([card(0, 12), card(3, 12)]), '페어');
 });
 
 // ---------------------------------------------------------------------------

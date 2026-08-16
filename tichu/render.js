@@ -2,10 +2,12 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify, beats, playableBombSet, DOG } from "./rules.js?v=8";
-import { renderStealthGame } from "./stealth.js?v=8";
+import { sortHand, classify, beats, playableBombSet, comboName, DOG } from "./rules.js?v=9";
+import { renderStealthGame } from "./stealth.js?v=9";
 
 const el = (id) => document.getElementById(id);
+// '님'으로 끝나는 닉네임(과장님 등)에 호칭이 중복 붙는 것 방지
+const nim = (nick) => (nick || "").replace(/님$/, "") + "님";
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
 const SPECIAL_LABEL = { 52: "마작", 53: "개", 54: "봉황", 55: "용" };
 
@@ -209,7 +211,9 @@ function renderTrick(S) {
   const caption = document.createElement("div");
   caption.className = "trick-caption";
   const p = S.game.players[top.seat];
-  caption.textContent = (p ? p.nickname : "") + (top.seat === S.my.seat ? " (나)" : "");
+  const combo = comboName(top.cards || []);
+  caption.textContent =
+    (p ? p.nickname : "") + (top.seat === S.my.seat ? " (나)" : "") + (combo ? " · " + combo : "");
   wrap.appendChild(caption);
   area.appendChild(wrap);
 }
@@ -256,22 +260,23 @@ function renderMyHand(S) {
 }
 
 function renderExchangeSlots(S) {
+  const mySeat = S.my.seat ?? 0;
+  const seatOf = { left: (mySeat + 3) % 4, partner: (mySeat + 2) % 4, right: (mySeat + 1) % 4 };
   const labels = { left: "왼쪽", partner: "파트너", right: "오른쪽" };
   document.querySelectorAll("#exchange-slots .exchange-slot").forEach((slotEl) => {
     const key = slotEl.dataset.target;
     const c = S.my.exchange[key];
     slotEl.innerHTML = "";
-    if (c != null) {
-      slotEl.appendChild(cardEl(c));
-    } else {
-      const hint = document.createElement("p");
-      hint.className = "hint";
-      hint.textContent = labels[key];
-      slotEl.appendChild(hint);
-    }
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    const p = S.game.players[seatOf[key]];
+    hint.textContent = labels[key] + (p ? " · " + p.nickname : "");
+    slotEl.appendChild(hint);
+    if (c != null) slotEl.appendChild(cardEl(c));
   });
-  const done = Object.values(S.my.exchange).every((v) => v != null);
-  el("btn-exchange-ok").disabled = !done;
+  const filled = Object.values(S.my.exchange).filter((v) => v != null).length;
+  el("btn-exchange-ok").textContent = `교환 확정 (${filled}/3)`;
+  el("btn-exchange-ok").disabled = filled < 3;
 }
 
 function renderControls(S) {
@@ -279,6 +284,14 @@ function renderControls(S) {
   const trickOpen = !!lastNonPass(S.game.trick);
   el("btn-play").disabled = !canPlaySelection(S);
   el("btn-pass").disabled = !(myTurn && trickOpen && S.game.round.pendingDragonSeat == null);
+  // 현재 선택의 조합명 (무효면 안내) — 플레이 단계에서만
+  const comboBox = el("sel-combo");
+  if (S.game.round.phase === "play" && S.my.selection.length > 0) {
+    comboBox.textContent = comboName(S.my.selection) || "유효하지 않은 조합";
+    comboBox.classList.remove("hidden");
+  } else {
+    comboBox.classList.add("hidden");
+  }
   const me = S.game.players[S.my.seat];
   // 스몰 티츄는 첫 카드를 내기 전(14장 보유)까지만 — 그 후엔 버튼 자체를 숨긴다
   const canTichu =
@@ -296,6 +309,12 @@ function renderGrandOverlay(S) {
   const show = S.game.round.phase === "grand" && !isGrandDecided(S);
   el("overlay-grand").classList.toggle("hidden", !show);
   if (show) {
+    // 백드롭에 가려지는 판단 근거(점수·상대 선언)를 다이얼로그 안에 표시
+    const parts = ["현재 A팀 " + S.game.scoreA + "점 · B팀 " + S.game.scoreB + "점"];
+    (S.game.players || []).forEach((p) => {
+      if (p.tichu === 2 && p.seat !== S.my.seat) parts.push(p.nickname + " 라지 티츄 선언!");
+    });
+    el("grand-status").textContent = parts.join(" · ");
     const box = el("grand-hand");
     box.innerHTML = "";
     sortHand(S.my.hand).forEach((c) => box.appendChild(cardEl(c)));
@@ -367,6 +386,6 @@ function renderTurnIndicator(S) {
   box.textContent = myTurn
     ? "내 차례입니다!"
     : turnPlayer
-    ? turnPlayer.nickname + "님의 차례입니다..."
+    ? nim(turnPlayer.nickname) + "의 차례입니다..."
     : "";
 }

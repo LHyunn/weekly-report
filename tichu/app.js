@@ -18,10 +18,10 @@
 // - S.game.status/winnerTeam, S.ui.scoreModalDismissedRound는 지시된 S 모양(core)에는 없지만
 //   match-end/score-modal 표시에 꼭 필요해 최소한으로 추가한 필드다.
 
-import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=8";
-import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=8";
-import { classify, wishObliged, MAHJONG } from "./rules.js?v=8";
-import { render } from "./render.js?v=8";
+import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=9";
+import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=9";
+import { classify, wishObliged, MAHJONG } from "./rules.js?v=9";
+import { render } from "./render.js?v=9";
 
 const PENDING_NICK_KEY = "tichu-pending-nick";
 
@@ -605,6 +605,7 @@ async function decideGrand(call) {
 }
 el("btn-grand-yes").addEventListener("click", () => decideGrand(true));
 el("btn-grand-no").addEventListener("click", () => decideGrand(false));
+el("btn-grand-close").addEventListener("click", () => decideGrand(false)); // 다이얼로그 ✕ = 선언 안 함
 
 // ---------- 티츄 ----------
 el("btn-tichu").addEventListener("click", async () => {
@@ -789,7 +790,7 @@ draw();
 boot();
 
 // ---------- 새 버전 감지 ----------
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 function reloadForUpdate() {
   location.replace(location.pathname + "?u=" + Date.now());
 }

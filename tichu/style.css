@@ -156,8 +156,9 @@ body.stealth.in-sheet #btn-theme, body.stealth.in-sheet #btn-stealth {
   border: none;
 }
 
-body.stealth.in-sheet #btn-theme { right: 10px; }
-body.stealth.in-sheet #btn-stealth { right: 40px; }
+/* 창 컨트롤(─ ▢ ✕) 자리를 비켜 그 왼쪽에 배치 */
+body.stealth.in-sheet #btn-theme { right: 124px; }
+body.stealth.in-sheet #btn-stealth { right: 152px; }
 
 body.stealth h1,
 body.stealth .divider { display: none; }
@@ -512,6 +513,8 @@ button:disabled {
 
 /* 내 티츄 선언 뱃지 */
 .my-tichu-badge {
+  position: relative;
+  z-index: 5; /* 선택으로 들어올린 카드(z-index 2~3)에 가려지지 않게 */
   width: fit-content;
   margin: 4px auto 0;
   padding: 4px 16px;
@@ -636,6 +639,12 @@ button:disabled {
   writing-mode: horizontal-tb;
 }
 
+/* 현재 선택의 조합명 */
+#sel-combo {
+  text-align: center;
+  margin: 2px 0 0;
+}
+
 /* ---------- 조작 버튼 ---------- */
 #game-controls {
   display: flex;
@@ -725,7 +734,10 @@ button:disabled {
   min-height: 0;
 }
 
-#overlay-exchange #my-hand .card-t { margin-left: -14px; }
+/* 14장이 다이얼로그 한 줄에 들어가도록 카드 폭 축소 (기본 clamp보다 작게) */
+#overlay-exchange #my-hand .card-t { width: 46px; margin-left: -18px; }
+#overlay-exchange #my-hand .card-t:first-child { margin-left: 0; }
+#overlay-exchange #my-hand .card-t .rank { font-size: 14px; top: 4px; left: 5px; }
 
 #exchange-slots {
   display: flex;
@@ -736,11 +748,14 @@ button:disabled {
 
 .exchange-slot {
   flex: 1;
-  min-height: 104px;
-  max-width: 120px;
+  min-height: 118px;
+  max-width: 130px;
   display: flex;
+  flex-direction: column;
+  gap: 6px;
   align-items: center;
   justify-content: center;
+  padding: 8px 4px;
   border: 1.5px dashed var(--input-border);
   border-radius: 12px;
   background: color-mix(in srgb, var(--felt) 8%, var(--panel));
@@ -784,13 +799,25 @@ button:disabled {
 }
 
 /* 보조 액션은 고스트 버튼으로 구분 */
-#btn-grand-no, #btn-dragon-right {
+#btn-dragon-right {
   background: transparent;
   border: 1.5px solid var(--input-border);
   color: var(--text);
 }
 
-#btn-grand-no:hover, #btn-dragon-right:hover { border-color: var(--gold); filter: none; }
+#btn-dragon-right:hover { border-color: var(--gold); filter: none; }
+
+/* 라지 티츄는 −200 리스크가 걸린 쪽이므로 '선언'이 고스트, 안전한 '선언 안 함'이 기본 버튼 */
+#btn-grand-yes {
+  background: transparent;
+  border: 1.5px solid var(--gold-deep);
+  color: var(--gold);
+}
+
+#btn-grand-yes:hover { border-color: var(--gold); filter: none; }
+
+/* 다이얼로그 ✕ (월루모드 엑셀 대화상자 전용 — 일반 모드에선 숨김) */
+#btn-grand-close { display: none; }
 
 #score-body { margin: 10px 0 16px; }
 
@@ -849,7 +876,21 @@ body.stealth #screen-game.hidden { display: none; }
 
 .xl-qat { width: 130px; padding-left: 12px; letter-spacing: 1px; opacity: 0.9; }
 #xl-filename { flex: 1; text-align: center; }
-.xl-title-spacer { width: 130px; }
+.xl-title-spacer { width: 60px; }
+
+/* 가짜 창 컨트롤(최소화/최대화/닫기) — 실제 엑셀 창의 우상단 문법 재현 */
+.xl-wincontrols {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+.xl-wincontrols span {
+  width: 38px;
+  text-align: center;
+  font-size: 10px;
+  opacity: 0.85;
+}
 
 .xl-menubar {
   display: flex;

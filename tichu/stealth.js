@@ -7,9 +7,11 @@
 // — 멀리서 봤을 때 일하는 화면으로 보이는 것이 목적이지, 단어 단위 치환이 목적이 아님.
 // 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
 
-import { sortHand, playableBombSet } from "./rules.js?v=8";
+import { sortHand, playableBombSet, comboName } from "./rules.js?v=9";
 
 const el = (id) => document.getElementById(id);
+// '님'으로 끝나는 닉네임(과장님 등)에 호칭이 중복 붙는 것 방지
+const nim = (nick) => (nick || "").replace(/님$/, "") + "님";
 
 const RANK_TEXT = { 11: "J", 12: "Q", 13: "K", 14: "A" };
 const SPECIAL_TEXT = { 52: "마작", 53: "개", 54: "봉황", 55: "용" };
@@ -53,7 +55,7 @@ function statusText(S) {
     text = "용을 상대에게 넘겨주세요.";
   } else if (S.game.round.pendingDragonSeat != null) {
     const p = S.game.players[S.game.round.pendingDragonSeat];
-    text = (p ? p.nickname : "") + "님이 용을 넘기는 중...";
+    text = (p ? nim(p.nickname) : "") + "이 용을 넘기는 중...";
   } else if (phase === "grand" && me && !me.grandDecided) {
     text = "라지 티츄를 선언하시겠습니까?";
   } else if (phase === "exchange" && me && !me.exchangeDone) {
@@ -66,7 +68,7 @@ function statusText(S) {
     text = myTurn
       ? "내 차례입니다!"
       : turnPlayer
-      ? turnPlayer.nickname + "님의 차례입니다..."
+      ? nim(turnPlayer.nickname) + "의 차례입니다..."
       : "";
   }
   if (phase !== "scored" && S.game.status !== "finished" && me && me.tichu > 0) {
@@ -237,6 +239,8 @@ export function renderStealthGame(S) {
 
   cell(ROW_TRICK_ITEMS, 0).textContent = "품목코드";
   cell(ROW_TRICK_ITEMS, 0).className = "xl-label";
+  const trickCombo = top ? comboName(top.cards || []) : null;
+  if (trickCombo) cell(ROW_TRICK_INFO, 4).textContent = trickCombo;
   const trickTd = mergeItemCols(ROW_TRICK_ITEMS);
   if (top && top.cards && top.cards.length) {
     top.cards.forEach((c) => trickTd.appendChild(cardChip(c, false)));
@@ -250,12 +254,21 @@ export function renderStealthGame(S) {
   cell(ROW_HAND_SECTION, 0).className = "xs-section";
 
   const selection = new Set(S.my.selection || []);
+  const meP = S.my.seat != null ? S.game.players[S.my.seat] : null;
+  const inExchange = S.game.round.phase === "exchange" && meP && !meP.exchangeDone;
+  // 교환 단계에서는 선택 카운터가 슬롯 채움 수를 가리키게 (그렇지 않으면 항상 0건으로 보임)
+  const selCount = inExchange
+    ? Object.values(S.my.exchange || {}).filter((v) => v != null).length
+    : selection.size;
   cell(ROW_HAND_INFO, 0).textContent = "보유";
   cell(ROW_HAND_INFO, 0).className = "xl-label";
   cell(ROW_HAND_INFO, 1).textContent = hand.length + "건";
   cell(ROW_HAND_INFO, 2).textContent = "선택";
   cell(ROW_HAND_INFO, 2).className = "xl-label";
-  cell(ROW_HAND_INFO, 3).textContent = selection.size + "건";
+  cell(ROW_HAND_INFO, 3).textContent = selCount + (inExchange ? "/3건" : "건");
+  if (!inExchange && S.game.round.phase === "play" && selection.size > 0) {
+    cell(ROW_HAND_INFO, 4).textContent = comboName(S.my.selection) || "유효하지 않은 조합";
+  }
 
   cell(ROW_HAND_ITEMS, 0).textContent = "품목코드";
   cell(ROW_HAND_ITEMS, 0).className = "xl-label";
@@ -276,15 +289,14 @@ export function renderStealthGame(S) {
     });
   }
 
-  // ---- 조작 버튼 재부모화 ----
+  // ---- 조작 버튼 재부모화 (병합 셀 — '스몰 티츄'처럼 긴 라벨이 셀 폭에 잘리지 않게) ----
   cell(rowBtn, 0).textContent = "처리";
   cell(rowBtn, 0).className = "xl-label";
-  cell(rowBtn, 1).className = "xl-btn-cell";
-  if (btnPlay) cell(rowBtn, 1).appendChild(btnPlay);
-  cell(rowBtn, 2).className = "xl-btn-cell";
-  if (btnPass) cell(rowBtn, 2).appendChild(btnPass);
-  cell(rowBtn, 3).className = "xl-btn-cell";
-  if (btnTichu) cell(rowBtn, 3).appendChild(btnTichu);
+  const btnTd = mergeItemCols(rowBtn);
+  btnTd.className = "xs-item-strip xl-btn-cell";
+  if (btnPlay) btnTd.appendChild(btnPlay);
+  if (btnPass) btnTd.appendChild(btnPass);
+  if (btnTichu) btnTd.appendChild(btnTichu);
 }
 
 // 손패 셀 클릭 → 선택 토글 이벤트 발행 (app.js가 구독해 S.my.selection을 갱신).

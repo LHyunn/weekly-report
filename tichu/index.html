@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>티츄</title>
-<link rel="stylesheet" href="style.css?v=8">
-<link rel="stylesheet" href="stealth.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="stealth.css?v=9">
 </head>
 <body>
 <div id="app">
@@ -126,6 +126,7 @@
       <div id="turn-timer" class="turn-indicator hidden"></div>
       <div id="my-tichu" class="hidden"></div>
       <div id="my-hand"></div>
+      <div id="sel-combo" class="hint hidden"></div>
       <div id="game-controls">
         <button id="btn-play">내기</button>
         <button id="btn-pass">패스</button>
@@ -136,7 +137,9 @@
     <div id="overlay-grand" class="overlay hidden">
       <div class="card">
         <h2>라지 티츄?</h2>
+        <button id="btn-grand-close" class="dialog-x" title="선언 안 함">✕</button>
         <p class="hint">처음 8장만 보고 선언합니다. 이번 라운드 1등이면 +200점, 실패하면 −200점.</p>
+        <p id="grand-status" class="hint"></p>
         <div id="grand-hand"></div>
         <div class="btn-row">
           <button id="btn-grand-yes">라지 티츄 선언</button>
@@ -148,6 +151,7 @@
     <div id="overlay-exchange" class="overlay hidden">
       <div class="card">
         <h2>카드 교환</h2>
+        <p class="hint">카드를 누르면 왼쪽 칸부터 차례로 들어가고, 채워진 칸을 누르면 되돌아옵니다.</p>
         <div id="exchange-slots">
           <div class="exchange-slot" data-target="left"><p class="hint">왼쪽</p></div>
           <div class="exchange-slot" data-target="partner"><p class="hint">파트너</p></div>
@@ -196,6 +200,7 @@
       <span class="xl-qat">▦&nbsp;&nbsp;↺&nbsp;&nbsp;↻&nbsp;&nbsp;▾</span>
       <span id="xl-filename">재고집계.xlsx - Excel</span>
       <span class="xl-title-spacer"></span>
+      <span class="xl-wincontrols"><span>─</span><span>▢</span><span>✕</span></span>
     </div>
     <div class="xl-menubar">
       <span class="xl-menu xl-menu-file">파일</span>
@@ -231,6 +236,6 @@
 
 <div id="update-notice" class="hidden">새 버전이 있습니다 <button id="btn-update">새로고침</button></div>
 
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

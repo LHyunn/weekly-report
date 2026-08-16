@@ -218,6 +218,30 @@ export function findBombs(hand) {
   return bombs;
 }
 
+// 조합의 한국어 표기 (UI용). 스트레이트/연속 페어/스티플 폭탄은 랭크 범위를 병기한다.
+const TYPE_NAME = {
+  single: '싱글', pair: '페어', triple: '트리플', fullhouse: '풀하우스',
+  straight: '스트레이트', ladder: '연속 페어', bomb4: '폭탄', bombsf: '폭탄',
+};
+const RANK_NAME = { 1: '1', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const rankName = (r) => RANK_NAME[r] || String(r);
+
+export function comboName(cards) {
+  if (cards && cards.length === 1 && cards[0] === DOG) return '개';
+  const c = classify(cards);
+  if (!c) return null;
+  const name = TYPE_NAME[c.type] || c.type;
+  if (c.type === 'straight' || c.type === 'bombsf') {
+    const top = c.type === 'bombsf' ? c.power % 1000 : c.power / 2;
+    return `${name} (${rankName(top - c.len + 1)}-${rankName(top)})`;
+  }
+  if (c.type === 'ladder') {
+    const top = c.power / 2;
+    return `${name} (${rankName(top - c.len / 2 + 1)}-${rankName(top)})`;
+  }
+  return name;
+}
+
 // 지금 낼 수 있는 폭탄에 속한 카드 집합.
 // topCards: 현재 트릭 톱의 카드 배열(트릭이 비었으면 null), myTurn: 내 차례 여부.
 // 트릭이 비어 있으면 리드로만(=내 차례일 때만) 폭탄을 낼 수 있고,
