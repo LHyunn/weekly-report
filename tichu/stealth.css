@@ -1,0 +1,107 @@
+/* 월루모드 전용 스타일 — stealth.js가 그리는 "재고 현황" 시트 + 대화상자 스킨.
+   기존 .xl-* 클래스(style.css)는 그대로 재사용하고, 신규 클래스는 .xs- 접두를 쓴다. */
+
+/* 라이트 테마 변수 (조건부서식 배경 — 수트별) */
+body {
+  --xs-su0-bg: #d7f2e0; --xs-su0-tx: #1f7a3d; /* 옥/초록 */
+  --xs-su1-bg: #e2e4e8; --xs-su1-tx: #33383f; /* 검/회색 */
+  --xs-su2-bg: #dbe6fb; --xs-su2-tx: #2b62d6; /* 탑/파랑 */
+  --xs-su3-bg: #fbdbdd; --xs-su3-tx: #b0272f; /* 별/빨강 */
+  --xs-special-bg: #fff3cf; --xs-special-tx: #8a6d00;
+}
+
+/* 다크 테마 변수 */
+body[data-theme="dark"] {
+  --xs-su0-bg: #1d3b28; --xs-su0-tx: #7ee2a3;
+  --xs-su1-bg: #34373e; --xs-su1-tx: #c7cbd4;
+  --xs-su2-bg: #1c2c4d; --xs-su2-tx: #93b4ff;
+  --xs-su3-bg: #4a2024; --xs-su3-tx: #ff8f92;
+  --xs-special-bg: #4a4420; --xs-special-tx: #e8d377;
+}
+
+/* ---- 품목코드 셀 (조건부 서식 위장) ---- */
+.xs-item { font-weight: 600; }
+.xs-clickable { cursor: pointer; }
+.xs-clickable:hover { outline: 1px solid var(--xl-green); outline-offset: -1px; }
+
+.xs-su0 { background: var(--xs-su0-bg); color: var(--xs-su0-tx); }
+.xs-su1 { background: var(--xs-su1-bg); color: var(--xs-su1-tx); }
+.xs-su2 { background: var(--xs-su2-bg); color: var(--xs-su2-tx); }
+.xs-su3 { background: var(--xs-su3-bg); color: var(--xs-su3-tx); }
+.xs-special { background: var(--xs-special-bg); color: var(--xs-special-tx); font-weight: 700; }
+
+/* 섹션 소제목 — 제목/메모와 같은 원리로 빈 옆 셀로 흘러넘침 */
+.xs-section {
+  text-align: left !important;
+  overflow: visible !important;
+  position: relative;
+  z-index: 1;
+  font-weight: 700;
+  color: var(--xl-green);
+}
+
+/* 티츄 선언 등 긴급 상태 문구 */
+.xs-urgent { color: var(--xs-su3-tx); font-weight: 700; }
+
+/* ---- 월루모드: 오버레이(그랜드/교환/소원/용/점수)를 엑셀 대화상자풍으로 스킨 ----
+   게임 용어 텍스트는 그대로 두고 겉모습만 각진 시스템 대화상자로 바꾼다. */
+body.stealth .overlay .card {
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--xl-btnborder);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  animation: none; /* 시스템 대화상자는 튀는 등장 연출 없이 즉시 표시 */
+}
+
+body.stealth .overlay .card h2 {
+  position: relative;
+  margin: 0;
+  padding: 7px 34px 7px 12px;
+  background: var(--xl-head-bg);
+  color: var(--xl-text);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--xl-btnborder);
+}
+
+/* 가짜 닫기 버튼 (시스템 버튼풍) */
+body.stealth .overlay .card h2::after {
+  content: "\2715";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  background: var(--xl-btnface);
+  border: 1px solid var(--xl-btnborder);
+  color: var(--xl-text);
+}
+
+body.stealth .overlay .card > *:not(h2) {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+body.stealth .overlay .card > *:not(h2):first-of-type {
+  margin-top: 14px;
+}
+
+body.stealth .overlay .card > *:last-child {
+  margin-bottom: 16px;
+}
+
+body.stealth .overlay button {
+  border-radius: 2px;
+  background: var(--xl-btnface);
+  color: var(--xl-text);
+  border: 1px solid var(--xl-btnborder);
+  font-weight: 600;
+}
+
+body.stealth .overlay button:hover { background: var(--xl-btnface-hover); }

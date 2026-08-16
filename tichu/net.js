@@ -38,12 +38,15 @@ export function gameChannel(gameId, { onGameUpdate, onEvent, onHand }) {
   return { unsubscribe: () => channel.unsubscribe() };
 }
 
-export function roomPresence(roomId, meta, onSync, onGameStart) {
+export function roomPresence(roomId, meta, onSync, onGameStart, onSettings) {
   const channel = sb.channel("room:" + roomId);
   channel
     .on("presence", { event: "sync" }, () => onSync(channel.presenceState()))
     .on("broadcast", { event: "game_start" }, (msg) => {
       if (onGameStart) onGameStart(msg.payload);
+    })
+    .on("broadcast", { event: "settings" }, (msg) => {
+      if (onSettings) onSettings(msg.payload);
     })
     .subscribe(async (status) => {
       if (status === "SUBSCRIBED") await channel.track(meta);
@@ -56,6 +59,11 @@ export async function announceGameStart(channel, gameId) {
   await channel.send({ type: "broadcast", event: "game_start", payload: { gameId } });
 }
 
+// 방 설정(목표점수/제한시간) 변경을 같은 방 멤버 전원에게 알림 (방장이 호출)
+export async function announceSettings(channel, settings) {
+  await channel.send({ type: "broadcast", event: "settings", payload: settings });
+}
+
 export async function getState(gameId) {
   return rpc("get_game_state", { p_game: gameId });
 }
@@ -64,7 +72,7 @@ export async function getState(gameId) {
 export async function getRoomStatus(roomId) {
   const { data, error } = await sb
     .from("rooms")
-    .select("status, current_game_id")
+    .select("status, current_game_id, target_score, turn_seconds")
     .eq("id", roomId)
     .single();
   if (error) throw error.message;

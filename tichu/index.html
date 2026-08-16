@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>티츄</title>
 <link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="stealth.css?v=1">
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>미니월루월드 · 티츄</h1>
+    <h1>미니월루월드 · <span class="brand-accent">티츄</span></h1>
     <button id="btn-stealth" title="월루모드 켜기">👔</button>
     <button id="btn-theme" title="테마 전환">🌙</button>
   </header>
@@ -49,9 +50,11 @@
   <section id="screen-lobby" class="screen hidden">
     <div class="card">
       <h2>대기실</h2>
-      <p class="hint">방 코드</p>
-      <div id="lobby-code" class="code"></div>
       <div id="lobby-seats">
+        <div class="lobby-center">
+          <p class="hint">방 코드</p>
+          <div id="lobby-code" class="code"></div>
+        </div>
         <div class="seat" data-seat="0">
           <span class="seat-team">A팀</span>
           <span class="seat-name">빈 자리</span>
@@ -72,6 +75,25 @@
       <p id="btn-switch-hint" class="hint">빈 좌석을 클릭해 자리를 바꾸세요</p>
       <button id="btn-start" disabled>게임 시작</button>
       <p id="lobby-status" class="status"></p>
+    </div>
+    <div class="card" id="room-settings">
+      <h2>방 설정</h2>
+      <p class="hint">위아래 같은 열이 한 팀입니다. 빈 좌석을 눌러 이동하세요.</p>
+      <label class="hint" for="set-target">목표 점수</label>
+      <select id="set-target">
+        <option value="100">100점</option>
+        <option value="300">300점</option>
+        <option value="500">500점</option>
+        <option value="1000" selected>1000점</option>
+      </select>
+      <label class="hint" for="set-timer">턴 제한 시간</label>
+      <select id="set-timer">
+        <option value="0" selected>없음</option>
+        <option value="30">30초</option>
+        <option value="60">60초</option>
+        <option value="90">90초</option>
+      </select>
+      <p id="settings-owner-hint" class="hint hidden">방장만 변경할 수 있어요</p>
     </div>
   </section>
 
@@ -96,6 +118,7 @@
       </div>
       <div id="trick-area"></div>
       <div id="turn-indicator-normal" class="turn-indicator"></div>
+      <div id="turn-timer" class="turn-indicator hidden"></div>
       <div id="my-hand"></div>
       <div id="game-controls">
         <button id="btn-play">내기</button>

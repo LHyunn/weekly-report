@@ -40,6 +40,12 @@ body {
   --team-a: #2f9e57;
   --team-b: #c9862a;
   --overlay-bg: rgba(15, 17, 23, 0.55);
+  /* 카드 테이블(펠트) */
+  --felt-1: #337754;
+  --felt-2: #234f38;
+  --felt-border: #1c4130;
+  --felt-line: rgba(255, 255, 255, 0.1);
+  --chip-shadow: rgba(20, 30, 24, 0.28);
 }
 
 /* 다크 테마 */
@@ -82,6 +88,12 @@ body[data-theme="dark"] {
   --team-a: #4fd08a;
   --team-b: #e2a545;
   --overlay-bg: rgba(0, 0, 0, 0.65);
+  /* 카드 테이블(펠트) */
+  --felt-1: #163625;
+  --felt-2: #0c1e15;
+  --felt-border: #081711;
+  --felt-line: rgba(255, 255, 255, 0.06);
+  --chip-shadow: rgba(0, 0, 0, 0.45);
 }
 
 body {
@@ -91,6 +103,9 @@ body {
   align-items: center;
   justify-content: center;
   background: var(--bg);
+  background:
+    radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--felt-1) 12%, transparent), transparent 60%),
+    var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Pretendard, Roboto, sans-serif;
 }
@@ -101,11 +116,20 @@ body {
   padding: 24px;
 }
 
+/* 게임 화면에서는 카드 테이블 폭을 조금 더 넉넉하게 */
+body:not(.stealth) #app:has(#screen-game:not(.hidden)) {
+  max-width: 640px;
+}
+
 header h1 {
   text-align: center;
   margin: 0 0 24px;
   font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
 }
+
+header h1 .brand-accent { color: var(--accent); }
 
 #btn-theme, #btn-stealth {
   position: fixed;
@@ -157,6 +181,7 @@ body.stealth #btn-stealth:hover { opacity: 1; }
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .card h2 { margin: 0 0 4px; font-size: 18px; }
@@ -203,9 +228,11 @@ button {
   background: var(--btn-bg);
   color: var(--btn-text);
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.05s ease;
 }
 
 button:hover { background: var(--btn-bg-hover); }
+button:active:not(:disabled) { transform: translateY(1px); }
 
 button:disabled {
   background: var(--btn-disabled-bg);
@@ -391,6 +418,7 @@ table#sheet th, table#sheet td {
 }
 
 .xl-label { font-weight: 700; }
+.xl-board-cell { font-family: "Consolas", "Courier New", monospace; }
 
 /* 제목/메모는 진짜 엑셀처럼 빈 옆 셀로 텍스트가 흘러넘침 */
 .xl-title-cell, .xl-note, .xl-status-cell {
@@ -523,6 +551,13 @@ body.stealth #game-normal { display: none; }
   margin-bottom: 16px;
 }
 
+#turn-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
 #update-notice {
   position: fixed;
   bottom: 16px;
@@ -550,11 +585,33 @@ body.stealth #game-normal { display: none; }
 
 /* ===== 티츄 전용 ===== */
 
+/* ---- 대기실: 위에서 본 테이블, 좌석을 십자로 배치 ---- */
 #lobby-seats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin: 14px 0;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  grid-template-areas:
+    ".    top    ."
+    "left center right"
+    ".    bottom .";
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.lobby-center {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lobby-center .hint { margin: 0; }
+
+#lobby-seats #lobby-code {
+  font-size: clamp(28px, 7vw, 40px);
+  padding: 14px 18px;
+  margin: 0;
 }
 
 .seat {
@@ -567,16 +624,60 @@ body.stealth #game-normal { display: none; }
   padding: 18px 10px;
   background: var(--input-bg);
   border: 2px solid var(--panel-border);
-  border-radius: 10px;
+  border-radius: 14px;
   cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
+
+.seat:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12); }
+
+.seat[data-seat="0"] { grid-area: top; }
+.seat[data-seat="1"] { grid-area: left; }
+.seat[data-seat="3"] { grid-area: right; }
+.seat[data-seat="2"] { grid-area: bottom; }
 
 .seat[data-seat="0"], .seat[data-seat="2"] { border-color: var(--team-a); }
 .seat[data-seat="1"], .seat[data-seat="3"] { border-color: var(--team-b); }
 
-.seat-team { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.seat-team {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #fff;
+}
+
+.seat[data-seat="0"] .seat-team, .seat[data-seat="2"] .seat-team { background: var(--team-a); }
+.seat[data-seat="1"] .seat-team, .seat[data-seat="3"] .seat-team { background: var(--team-b); }
+
 .seat-name { font-size: 15px; font-weight: 700; }
 
+#room-settings select {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  color: var(--text);
+}
+
+/* 방 설정 카드: 넓은 화면에서는 대기실 옆으로 */
+@media (min-width: 640px) {
+  body:not(.stealth) #app:has(#screen-lobby:not(.hidden)) { max-width: 760px; }
+  #screen-lobby {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    align-items: start;
+    gap: 16px;
+  }
+}
+
+/* ---- 카드 ---- */
 .card-t {
   position: relative;
   width: clamp(44px, 7vw, 64px);
@@ -587,15 +688,48 @@ body.stealth #game-normal { display: none; }
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
   user-select: none;
+  overflow: hidden;
+  font-size: clamp(11px, 1.8vw, 14px);
 }
 
-.card-t .rank {
+/* 중앙 워터마크 심볼 */
+.card-t::before {
+  content: "";
   position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6em;
+  opacity: 0.13;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card-t.su0::before { content: "\2b1f"; color: var(--su0); }
+.card-t.su1::before { content: "\2694"; color: var(--su1); }
+.card-t.su2::before { content: "\265c"; color: var(--su2); }
+.card-t.su3::before { content: "\2726"; color: var(--su3); }
+
+.card-t .rank {
+  position: relative;
+  z-index: 1;
   top: 4px;
   left: 6px;
-  font-size: clamp(11px, 1.8vw, 14px);
+  margin: 0;
+  font-size: 1em;
   font-weight: 700;
+  line-height: 1.1;
+}
+
+.card-t .rank::after {
+  content: "";
+  display: block;
+  font-size: 0.8em;
+  margin-top: 1px;
 }
 
 .card-t.su0 .rank { color: var(--su0); }
@@ -603,33 +737,70 @@ body.stealth #game-normal { display: none; }
 .card-t.su2 .rank { color: var(--su2); }
 .card-t.su3 .rank { color: var(--su3); }
 
+.card-t.su0 .rank::after { content: "\2b1f"; }
+.card-t.su1 .rank::after { content: "\2694"; }
+.card-t.su2 .rank::after { content: "\265c"; }
+.card-t.su3 .rank::after { content: "\2726"; }
+
 .card-t.sp {
+  position: relative;
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: clamp(11px, 1.6vw, 13px);
-  font-weight: 700;
+  font-size: clamp(10px, 1.6vw, 13px);
+  font-weight: 800;
   color: var(--text);
+  padding: 4px;
+  line-height: 1.2;
 }
 
+.card-t.sp { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35); }
+
+/* 마작 */
+.card-t.sp[data-card="52"] { background: linear-gradient(155deg, #fdf6e3, #ecdca3); color: #7a5c00; }
+/* 개 */
+.card-t.sp[data-card="53"] { background: linear-gradient(155deg, #f3e6d4, #d6b98d); color: #6b4a25; }
+/* 봉황 */
+.card-t.sp[data-card="54"] { background: linear-gradient(155deg, #ffe1ee, #ff9fc6); color: #8a1352; }
+/* 용 */
+.card-t.sp[data-card="55"] { background: linear-gradient(155deg, #ffd79a, #dd3a3a); color: #4a0c0c; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2); }
+
+/* ---- 손패: 겹치는 부채꼴 ---- */
 #my-hand {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   flex-wrap: wrap;
-  padding: 16px 10px;
-  min-height: calc(clamp(44px, 7vw, 64px) * 1.4 + 20px);
+  padding: 20px 10px 16px;
+  min-height: calc(clamp(44px, 7vw, 64px) * 1.4 + 24px);
 }
 
-#my-hand .card-t { margin-left: -18px; cursor: pointer; transition: transform 0.12s; }
+#my-hand .card-t {
+  --tilt: 0deg;
+  --lift: 0px;
+  margin-left: -20px;
+  cursor: pointer;
+  transform: translateY(var(--lift)) rotate(var(--tilt));
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
 #my-hand .card-t:first-child { margin-left: 0; }
 
+#my-hand .card-t:nth-child(2n) { --tilt: 1.4deg; --lift: -2px; }
+#my-hand .card-t:nth-child(2n+1) { --tilt: -1.4deg; --lift: 1px; }
+#my-hand .card-t:nth-child(3n) { --tilt: 0.4deg; }
+#my-hand .card-t:nth-child(5n) { --tilt: -0.4deg; }
+
+#my-hand .card-t:hover { --lift: -8px; z-index: 2; }
+
 .card-t.sel {
-  transform: translateY(-14px);
+  --lift: -16px !important;
+  --tilt: 0deg !important;
+  z-index: 3;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 6px 14px var(--chip-shadow), 0 0 0 2px var(--accent);
 }
 
+/* ---- 상대 / 트릭 ---- */
 #opponents {
   display: flex;
   justify-content: space-around;
@@ -648,6 +819,7 @@ body.stealth #game-normal { display: none; }
   border: 1px solid var(--panel-border);
   border-radius: 8px;
   font-size: 13px;
+  box-shadow: 0 2px 6px var(--chip-shadow);
 }
 
 .op-name { font-weight: 600; }
@@ -678,11 +850,28 @@ body.stealth #game-normal { display: none; }
 .trick-cards { display: flex; }
 .trick-cards .card-t { margin-left: -18px; }
 .trick-cards .card-t:first-child { margin-left: 0; }
-.trick-caption { font-size: 12px; color: var(--muted); }
+.trick-caption {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  padding: 2px 10px;
+}
 
 #game-controls { display: flex; gap: 8px; padding: 10px; }
 #game-controls button { width: auto; flex: 1; }
 
+/* ---- 카드 테이블(펠트): 일반 모드 게임 화면 ---- */
+body:not(.stealth) #game-normal {
+  background: radial-gradient(ellipse at 50% 0%, var(--felt-1), var(--felt-2) 75%);
+  border: 1px solid var(--felt-border);
+  border-radius: 20px;
+  padding: 16px 10px 12px;
+  box-shadow: inset 0 0 0 1px var(--felt-line), inset 0 3px 22px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- 오버레이 ---- */
 .overlay {
   position: fixed;
   inset: 0;
@@ -696,6 +885,21 @@ body.stealth #game-normal { display: none; }
 
 .overlay.hidden { display: none; }
 .overlay .card { width: 100%; max-width: 420px; }
+
+.overlay:not(.hidden) { animation: overlay-fade 0.16s ease; }
+.overlay:not(.hidden) .card { animation: overlay-pop 0.2s cubic-bezier(0.2, 0.8, 0.3, 1.1); }
+
+@keyframes overlay-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlay-pop {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+#grand-hand { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
 
 #exchange-slots { display: flex; gap: 10px; margin-bottom: 14px; }
 
@@ -718,7 +922,14 @@ body.stealth #game-normal { display: none; }
 .btn-row { display: flex; gap: 8px; }
 .btn-row button { width: auto; flex: 1; }
 
+/* 라운드/매치 결과 강조 */
+#score-body p:first-child, #match-result p {
+  font-size: 17px;
+  font-weight: 700;
+}
+
 @media (max-width: 420px) {
-  #my-hand .card-t, .trick-cards .card-t { margin-left: -22px; }
+  #my-hand .card-t { margin-left: -24px; }
+  .trick-cards .card-t { margin-left: -22px; }
   .op { min-width: 64px; padding: 6px 8px; font-size: 12px; }
 }

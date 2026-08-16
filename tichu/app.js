@@ -18,10 +18,11 @@
 // - S.game.status/winnerTeam, S.ui.scoreModalDismissedRound는 지시된 S 모양(core)에는 없지만
 //   match-end/score-modal 표시에 꼭 필요해 최소한으로 추가한 필드다.
 
-import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, getRoomStatus } from "./net.js?v=1";
+import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus } from "./net.js?v=1";
 import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=1";
 import { classify, wishObliged, MAHJONG } from "./rules.js?v=1";
 import { render } from "./render.js?v=1";
+import { stealthButtonLabels } from "./stealth.js?v=1";
 
 const PENDING_NICK_KEY = "tichu-pending-nick";
 
@@ -32,7 +33,15 @@ const S = {
   session: null,
   profile: null,
   screen: "auth",
-  room: { id: null, code: null, seats: [null, null, null, null], online: new Set() },
+  room: {
+    id: null,
+    code: null,
+    seats: [null, null, null, null],
+    online: new Set(),
+    targetScore: 1000,
+    turnSeconds: 0,
+    isOwner: false,
+  },
   game: {
     id: null,
     version: 0,
@@ -41,6 +50,7 @@ const S = {
     roundNo: 0,
     status: null,
     winnerTeam: null,
+    turnSeconds: 0,
     round: {
       id: null,
       phase: null,
@@ -50,6 +60,7 @@ const S = {
       wishRank: null,
       pendingDragonSeat: null,
       outOrder: [],
+      turnDeadline: null,
     },
     players: [],
     trick: [],
@@ -101,16 +112,16 @@ function setStealth(on) {
   document.title = on ? "재고집계.xlsx - Excel" : "티츄";
   el("btn-stealth").textContent = on ? "📊" : "👔";
   el("btn-stealth").title = on ? "월루모드 끄기" : "월루모드 켜기";
+  stealthButtonLabels(on);
   applyStealthClass();
 }
 function applyStealthClass() {
   const on = localStorage.getItem("tichu-stealth") !== "0";
-  // P4에서 stealth.js(가짜 엑셀 시트)가 붙기 전까지, 게임 화면만은 스텔스여도
-  // 일반 보드를 그대로 보여준다(시트 UI 미구현으로 빈 화면이 되는 것을 방지).
-  document.body.classList.toggle("stealth", on && S.screen !== "game");
+  document.body.classList.toggle("stealth", on);
 }
 el("btn-stealth").addEventListener("click", () => {
   setStealth(localStorage.getItem("tichu-stealth") === "0");
+  draw();
 });
 setStealth(localStorage.getItem("tichu-stealth") !== "0");
 
@@ -185,6 +196,9 @@ el("btn-create").addEventListener("click", async () => {
     S.room.id = res.room_id;
     S.room.code = res.code;
     S.my.seat = 0;
+    S.room.isOwner = true;
+    S.room.targetScore = 1000;
+    S.room.turnSeconds = 0;
     el("room-code").textContent = res.code;
     el("create-result").classList.remove("hidden");
     S.screen = "lobby";
@@ -210,13 +224,14 @@ el("btn-join").addEventListener("click", async () => {
     S.room.id = res.room_id;
     S.room.code = code;
     S.my.seat = res.seat ?? 0;
+    S.room.isOwner = false;
+    const room = await getRoomStatus(res.room_id);
+    S.room.targetScore = room.target_score ?? 1000;
+    S.room.turnSeconds = room.turn_seconds ?? 0;
     // 재입장인데 이미 게임 중이면 바로 게임으로 복귀
-    if (res.rejoined) {
-      const room = await getRoomStatus(res.room_id);
-      if (room.status === "playing" && room.current_game_id) {
-        await enterGame(room.current_game_id);
-        return;
-      }
+    if (res.rejoined && room.status === "playing" && room.current_game_id) {
+      await enterGame(room.current_game_id);
+      return;
     }
     S.screen = "lobby";
     subscribeRoomPresence();
@@ -250,6 +265,13 @@ function subscribeRoomPresence() {
     (payload) => {
       // 다른 멤버가 게임을 시작함
       if (payload && payload.gameId) enterGame(payload.gameId);
+    },
+    (payload) => {
+      // 방장이 설정을 변경함
+      if (!payload) return;
+      if (typeof payload.target === "number") S.room.targetScore = payload.target;
+      if (typeof payload.seconds === "number") S.room.turnSeconds = payload.seconds;
+      draw();
     }
   );
 }
@@ -296,6 +318,25 @@ el("btn-start").addEventListener("click", async () => {
   }
 });
 
+async function updateRoomSettings(target, seconds) {
+  try {
+    await rpc("set_room_settings", { p_room: S.room.id, p_target: target, p_turn_seconds: seconds });
+    S.room.targetScore = target;
+    S.room.turnSeconds = seconds;
+    if (roomChannel) await announceSettings(roomChannel, { target, seconds });
+    draw();
+  } catch (err) {
+    setError(err);
+    draw();
+  }
+}
+el("set-target").addEventListener("change", (e) => {
+  updateRoomSettings(Number(e.target.value), S.room.turnSeconds);
+});
+el("set-timer").addEventListener("change", (e) => {
+  updateRoomSettings(S.room.targetScore, Number(e.target.value));
+});
+
 // ---------- 게임 동기화 ----------
 function applySnapshot(raw) {
   const g = raw.game || {};
@@ -308,6 +349,7 @@ function applySnapshot(raw) {
   S.game.roundNo = g.round_no ?? S.game.roundNo;
   S.game.status = g.status ?? null;
   S.game.winnerTeam = g.winner_team ?? null;
+  S.game.turnSeconds = g.turn_seconds ?? 0;
   S.game.round = {
     id: r.id ?? null,
     phase: r.phase ?? null,
@@ -317,6 +359,7 @@ function applySnapshot(raw) {
     wishRank: r.wish_rank ?? null,
     pendingDragonSeat: r.pending_dragon_seat ?? null,
     outOrder: r.out_order ?? [],
+    turnDeadline: r.turn_deadline ?? null,
   };
   S.game.players = (raw.players || [])
     .slice()
@@ -403,11 +446,47 @@ document.addEventListener("visibilitychange", () => {
   if (S.screen === "game") refreshGameState();
 });
 
+// ---------- 턴 타이머 ----------
+let timeoutAttempt = null; // { key, retried } — round.id+deadline 조합당 한 번만 자동 시도
+
+function updateTurnTimer() {
+  const box = el("turn-timer");
+  if (!box) return;
+  const dl = S.game.round.turnDeadline;
+  if (S.screen !== "game" || S.game.status === "finished" || S.game.round.phase !== "play" || !dl) {
+    box.classList.add("hidden");
+    return;
+  }
+  const ms = new Date(dl).getTime() - Date.now();
+  box.classList.remove("hidden");
+  box.textContent = Math.max(0, Math.ceil(ms / 1000)) + "초";
+  if (ms < -2000) tryForceTimeout();
+}
+setInterval(updateTurnTimer, 1000);
+
+function tryForceTimeout() {
+  const round = S.game.round;
+  const key = round.id + "|" + round.turnDeadline;
+  if (timeoutAttempt && timeoutAttempt.key === key) return;
+  timeoutAttempt = { key, retried: false };
+  attemptForceTimeout(round.id, key);
+}
+
+async function attemptForceTimeout(roundId, key) {
+  try {
+    await rpc("force_timeout", { p_round: roundId });
+  } catch (e) {
+    if (timeoutAttempt && timeoutAttempt.key === key && !timeoutAttempt.retried) {
+      timeoutAttempt.retried = true;
+      setTimeout(() => {
+        if (timeoutAttempt && timeoutAttempt.key === key) attemptForceTimeout(roundId, key);
+      }, 5000);
+    }
+  }
+}
+
 // ---------- 손패 선택 / 교환 슬롯 ----------
-el("my-hand").addEventListener("click", (e) => {
-  const cardEl = e.target.closest(".card-t");
-  if (!cardEl) return;
-  const c = Number(cardEl.dataset.card);
+function toggleCardSelection(c) {
   if (S.game.round.phase === "exchange") {
     const order = ["left", "partner", "right"];
     const slot = order.find((k) => S.my.exchange[k] == null);
@@ -421,6 +500,16 @@ el("my-hand").addEventListener("click", (e) => {
     else S.my.selection.push(c);
     draw();
   }
+}
+
+el("my-hand").addEventListener("click", (e) => {
+  const cardEl = e.target.closest(".card-t");
+  if (!cardEl) return;
+  toggleCardSelection(Number(cardEl.dataset.card));
+});
+
+window.addEventListener("stealth-card-toggle", (e) => {
+  toggleCardSelection(e.detail.card);
 });
 
 el("exchange-slots").addEventListener("click", (e) => {
@@ -561,14 +650,30 @@ el("btn-pass").addEventListener("click", async () => {
 });
 
 // ---------- 라운드/매치 종료 ----------
-el("btn-next-round").addEventListener("click", () => {
+el("btn-next-round").addEventListener("click", async () => {
   S.ui.scoreModalDismissedRound = S.game.roundNo;
   draw();
+  if (S.game.status !== "finished") {
+    // 다음 라운드는 서버에 명시적으로 요청 (동시 클릭은 서버가 직렬화 — 실패 무시)
+    try {
+      await rpc("next_round", { p_game: S.game.id });
+    } catch (e) {
+      /* 이미 다른 멤버가 시작함 */
+    }
+  }
 });
 
 el("btn-back-lobby").addEventListener("click", () => {
   unsubscribeGame();
-  S.room = { id: null, code: null, seats: [null, null, null, null], online: new Set() };
+  S.room = {
+    id: null,
+    code: null,
+    seats: [null, null, null, null],
+    online: new Set(),
+    targetScore: 1000,
+    turnSeconds: 0,
+    isOwner: false,
+  };
   S.game = {
     id: null,
     version: 0,
@@ -577,6 +682,7 @@ el("btn-back-lobby").addEventListener("click", () => {
     roundNo: 0,
     status: null,
     winnerTeam: null,
+    turnSeconds: 0,
     round: {
       id: null,
       phase: null,
@@ -586,6 +692,7 @@ el("btn-back-lobby").addEventListener("click", () => {
       wishRank: null,
       pendingDragonSeat: null,
       outOrder: [],
+      turnDeadline: null,
     },
     players: [],
     trick: [],
@@ -599,6 +706,7 @@ el("btn-back-lobby").addEventListener("click", () => {
     exchange: { left: null, partner: null, right: null },
   };
   S.ui.scoreModalDismissedRound = null;
+  timeoutAttempt = null;
   S.screen = "connect";
   draw();
 });

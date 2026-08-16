@@ -3,6 +3,7 @@
 // 이 파일은 절대 건드리지 않는다.
 
 import { sortHand, classify } from "./rules.js?v=1";
+import { renderStealthGame } from "./stealth.js?v=1";
 
 const el = (id) => document.getElementById(id);
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -49,6 +50,7 @@ export function render(S) {
   showScreen(S.screen);
   if (S.screen === "lobby") renderLobby(S);
   if (S.screen === "game") renderGame(S);
+  if (S.screen === "game" && document.body.classList.contains("stealth")) renderStealthGame(S);
 }
 
 function showScreen(name) {
@@ -71,10 +73,27 @@ function renderLobby(S) {
     seatEl.style.borderColor = mine ? "var(--accent)" : "";
   });
   el("btn-start").disabled = S.room.seats.filter(Boolean).length < 4;
+
+  el("set-target").value = String(S.room.targetScore);
+  el("set-timer").value = String(S.room.turnSeconds);
+  el("set-target").disabled = !S.room.isOwner;
+  el("set-timer").disabled = !S.room.isOwner;
+  el("settings-owner-hint").classList.toggle("hidden", S.room.isOwner);
 }
 
 // ---------- 게임 화면 ----------
+// btn-play/pass/tichu는 월루모드 렌더러(stealth.js)가 시트 셀 안으로 재부모화할 수 있어,
+// 정상 렌더 때마다 우선 원래 자리(#game-controls)로 되돌려놓는다.
+function restoreControlButtons() {
+  const controls = el("game-controls");
+  ["btn-play", "btn-pass", "btn-tichu"].forEach((id) => {
+    const btn = el(id);
+    if (btn && btn.parentNode !== controls) controls.appendChild(btn);
+  });
+}
+
 function renderGame(S) {
+  restoreControlButtons();
   renderScoreboard(S);
   renderOpponents(S);
   renderTrick(S);
