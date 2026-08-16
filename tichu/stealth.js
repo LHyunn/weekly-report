@@ -6,7 +6,7 @@
 // 카드 셀 표기: 랭크만(2..10/J/Q/K/A), 수트는 셀 색(조건부서식 톤)으로 구분.
 // 특수카드: MJ 마작, DG 개, PH 봉황, DR 용.
 
-import { sortHand, playableBombSet } from "./rules.js?v=6";
+import { sortHand, playableBombSet } from "./rules.js?v=7";
 
 const el = (id) => document.getElementById(id);
 
@@ -121,7 +121,7 @@ export function renderStealthGame(S) {
   const ROW_H = 25,
     ROWNUM_W = 32,
     LABEL_W = 96,
-    ITEM_W = 48,
+    ITEM_W = 64,
     CELL_W = 90;
 
   // 버튼이 이전 그리드 안에 있으면 innerHTML 교체 때 파괴되므로 먼저 대피
@@ -159,6 +159,23 @@ export function renderStealthGame(S) {
 
   const rows = Array.from(grid.rows).slice(1);
   const cell = (r, c) => rows[r].cells[1 + c];
+
+  // 품목코드 행 전용: 품목 열 구간(B..)을 셀 병합해 하나로 만들고, 그 안에
+  // 좁은 칩 셀을 그린다 — 다른 행들의 열 폭에 영향을 주지 않기 위한 장치.
+  const mergeItemCols = (r) => {
+    const td = rows[r].cells[2]; // [0]=행번호, [1]=라벨 열, [2]=첫 품목 열
+    td.colSpan = ITEM_COLS;
+    td.className = "xs-item-strip";
+    for (let i = 0; i < ITEM_COLS - 1; i++) rows[r].cells[3].remove();
+    return td;
+  };
+  const cardChip = (c, clickable) => {
+    const s = document.createElement("span");
+    s.textContent = rankText(c);
+    s.className = "xs-chip xs-item xs-rank-cell " + suitClass(c) + (clickable ? " xs-clickable" : "");
+    if (clickable) s.dataset.card = String(c);
+    return s;
+  };
 
   // ---- 제목/메모 ----
   cell(ROW_TITLE, 0).textContent = "월간 재고 현황";
@@ -234,16 +251,12 @@ export function renderStealthGame(S) {
 
   cell(ROW_TRICK_ITEMS, 0).textContent = "품목코드";
   cell(ROW_TRICK_ITEMS, 0).className = "xl-label";
+  const trickTd = mergeItemCols(ROW_TRICK_ITEMS);
   if (top && top.cards && top.cards.length) {
-    top.cards.forEach((c, i) => {
-      const td = cell(ROW_TRICK_ITEMS, 1 + i);
-      td.textContent = rankText(c);
-      td.className = "xl-board-cell xs-item xs-rank-cell " + suitClass(c);
-    });
+    top.cards.forEach((c) => trickTd.appendChild(cardChip(c, false)));
   } else {
-    const td = cell(ROW_TRICK_ITEMS, 1);
-    td.textContent = "입고 내역 없음";
-    td.className = "xl-note";
+    trickTd.textContent = "입고 내역 없음";
+    trickTd.className = "xl-note";
   }
 
   // ---- 담당 재고 목록 (내 손패, 가로 한 줄 — 랭크 표기, 수트는 셀 색) ----
@@ -260,23 +273,20 @@ export function renderStealthGame(S) {
 
   cell(ROW_HAND_ITEMS, 0).textContent = "품목코드";
   cell(ROW_HAND_ITEMS, 0).className = "xl-label";
+  const handTd = mergeItemCols(ROW_HAND_ITEMS);
   if (hand.length === 0) {
-    cell(ROW_HAND_ITEMS, 1).textContent = "보유 재고 없음";
-    cell(ROW_HAND_ITEMS, 1).className = "xl-note";
+    handTd.textContent = "보유 재고 없음";
+    handTd.className = "xl-note";
   } else {
     const bombSet =
       S.game.round.phase === "play" && S.game.round.pendingDragonSeat == null && S.my.seat != null
         ? playableBombSet(hand, top ? top.cards : null, S.game.round.turnSeat === S.my.seat)
         : new Set();
-    hand.forEach((c, i) => {
-      const td = cell(ROW_HAND_ITEMS, 1 + i);
-      td.textContent = rankText(c);
-      td.dataset.card = String(c);
-      td.className =
-        "xl-board-cell xs-item xs-clickable xs-rank-cell " +
-        suitClass(c) +
-        (selection.has(c) ? " xl-sel" : "") +
-        (bombSet.has(c) ? " xs-bomb" : "");
+    hand.forEach((c) => {
+      const chip = cardChip(c, true);
+      if (selection.has(c)) chip.classList.add("xl-sel");
+      if (bombSet.has(c)) chip.classList.add("xs-bomb");
+      handTd.appendChild(chip);
     });
   }
 
@@ -296,8 +306,8 @@ export function renderStealthGame(S) {
 // #sheet-grid는 index.html에 정적으로 존재하므로 모듈 로드 시 1회만 등록하면 된다.
 el("sheet-grid") &&
   el("sheet-grid").addEventListener("click", (e) => {
-    const td = e.target.closest("td");
-    if (!td || td.dataset.card === undefined) return;
-    const card = Number(td.dataset.card);
+    const node = e.target.closest("[data-card]");
+    if (!node) return;
+    const card = Number(node.dataset.card);
     window.dispatchEvent(new CustomEvent("stealth-card-toggle", { detail: { card } }));
   });

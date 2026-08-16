@@ -107,6 +107,24 @@ body[data-theme="dark"] {
   font-weight: 700;
 }
 
+/* 품목코드 행의 병합 셀: 칩들을 라벨 열에 붙여 왼쪽 정렬 (table#sheet td의 center를 이겨야 함) */
+table#sheet td.xs-item-strip {
+  text-align: left;
+  padding-left: 3px;
+}
+
+/* 병합 셀 안의 좁은 카드 칩 — 품목코드 행만 열 폭을 좁게 보이게 하는 장치 */
+.xs-chip {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 34px;
+  height: 20px;
+  line-height: 18px;
+  margin-right: 3px;
+  border: 1px solid var(--xl-grid);
+  vertical-align: middle;
+}
+
 /* 낼 수 있는 폭탄 구성 셀: 은은한 주황 테두리 글로우 */
 @keyframes xs-bomb-glow {
   from { box-shadow: inset 0 0 0 1px rgba(197, 90, 17, 0.45); }
