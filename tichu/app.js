@@ -18,11 +18,11 @@
 // - S.game.status/winnerTeam, S.ui.scoreModalDismissedRound는 지시된 S 모양(core)에는 없지만
 //   match-end/score-modal 표시에 꼭 필요해 최소한으로 추가한 필드다.
 
-import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus } from "./net.js?v=1";
-import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=1";
-import { classify, wishObliged, MAHJONG } from "./rules.js?v=1";
-import { render } from "./render.js?v=1";
-import { stealthButtonLabels } from "./stealth.js?v=1";
+import { sb, rpc, gameChannel, roomPresence, getState, announceGameStart, announceSettings, getRoomStatus, getMyActiveRoom } from "./net.js?v=2";
+import { getSession, onAuth, signInGoogle, signInAnon, ensureProfile } from "./auth.js?v=2";
+import { classify, wishObliged, MAHJONG } from "./rules.js?v=2";
+import { render } from "./render.js?v=2";
+import { stealthButtonLabels } from "./stealth.js?v=2";
 
 const PENDING_NICK_KEY = "tichu-pending-nick";
 
@@ -80,7 +80,6 @@ const S = {
 let pendingPlaySelection = null;
 let roomChannel = null;
 let unsubGame = null;
-let refreshTimer = null;
 
 function draw() {
   applyStealthClass();
@@ -159,6 +158,7 @@ async function handleSession(session) {
   }
   S.screen = S.profile ? "connect" : "auth";
   draw();
+  if (S.profile) checkResume();
 }
 
 async function submitAuth(kind) {
@@ -182,6 +182,7 @@ async function submitAuth(kind) {
     S.profile = { nickname: (row && row.nickname) || nickname };
     S.screen = "connect";
     draw();
+    checkResume();
   } catch (err) {
     setError(err);
   }
@@ -213,6 +214,49 @@ el("join-code").addEventListener("input", (e) => {
   e.target.value = e.target.value.toUpperCase();
 });
 
+// ---------- 이어하기 (진행 중인 방으로 복귀) ----------
+let resumeTarget = null;
+
+async function checkResume() {
+  const area = el("resume-area");
+  try {
+    resumeTarget = S.session ? await getMyActiveRoom(S.session.user.id) : null;
+  } catch (e) {
+    resumeTarget = null;
+  }
+  if (!resumeTarget) {
+    area.classList.add("hidden");
+    return;
+  }
+  el("resume-info").textContent =
+    resumeTarget.status === "playing"
+      ? `방 ${resumeTarget.code} · 게임이 진행 중입니다`
+      : `방 ${resumeTarget.code} · 대기실에서 기다리는 중입니다`;
+  area.classList.remove("hidden");
+}
+
+el("btn-resume").addEventListener("click", async () => {
+  if (!resumeTarget) return;
+  try {
+    S.room.id = resumeTarget.roomId;
+    S.room.code = resumeTarget.code;
+    S.my.seat = resumeTarget.seat;
+    const room = await getRoomStatus(resumeTarget.roomId);
+    S.room.isOwner = !!(S.session && room.created_by === S.session.user.id);
+    S.room.targetScore = room.target_score ?? 1000;
+    S.room.turnSeconds = room.turn_seconds ?? 0;
+    if (room.status === "playing" && room.current_game_id) {
+      await enterGame(room.current_game_id);
+      return;
+    }
+    S.screen = "lobby";
+    subscribeRoomPresence();
+    draw();
+  } catch (err) {
+    setError(err);
+  }
+});
+
 el("btn-join").addEventListener("click", async () => {
   const code = el("join-code").value.trim();
   if (code.length !== 4) {
@@ -224,8 +268,9 @@ el("btn-join").addEventListener("click", async () => {
     S.room.id = res.room_id;
     S.room.code = code;
     S.my.seat = res.seat ?? 0;
-    S.room.isOwner = false;
     const room = await getRoomStatus(res.room_id);
+    // 방장 여부는 좌석이 아니라 생성자 기준 (재입장해도 유지)
+    S.room.isOwner = !!(S.session && room.created_by === S.session.user.id);
     S.room.targetScore = room.target_score ?? 1000;
     S.room.turnSeconds = room.turn_seconds ?? 0;
     // 재입장인데 이미 게임 중이면 바로 게임으로 복귀
@@ -395,23 +440,35 @@ function applySnapshot(raw) {
   (raw.events || []).forEach((ev) => S.log.push(ev));
 }
 
+// setTimeout 디바운스는 백그라운드 탭에서 스로틀되어 갱신이 늦어지므로
+// "진행 중이면 1건만 큐잉"하는 플래그 방식으로 즉시 실행한다.
+let refreshBusy = false;
+let refreshQueued = false;
+
 async function refreshGameState() {
   if (!S.game.id) return;
+  if (refreshBusy) {
+    refreshQueued = true;
+    return;
+  }
+  refreshBusy = true;
   try {
     const raw = await getState(S.game.id);
     applySnapshot(raw);
     draw();
   } catch (e) {
     setError(e);
+  } finally {
+    refreshBusy = false;
+    if (refreshQueued) {
+      refreshQueued = false;
+      refreshGameState();
+    }
   }
 }
 
 function scheduleRefresh() {
-  if (refreshTimer) return;
-  refreshTimer = setTimeout(() => {
-    refreshTimer = null;
-    refreshGameState();
-  }, 50);
+  refreshGameState();
 }
 
 function subscribeGame() {
@@ -623,6 +680,16 @@ el("btn-wish-skip").addEventListener("click", () => {
 el("btn-play").addEventListener("click", () => {
   const sel = S.my.selection.slice();
   if (!sel.length) return;
+  // 개(53)는 classify가 null을 반환하는 특수 카드 — 단독 리드만 합법 (서버가 검증)
+  const isDogLead = sel.length === 1 && sel[0] === 53;
+  if (isDogLead) {
+    if (currentTopPlay()) {
+      setError("개는 리드할 때만 낼 수 있습니다.");
+      return;
+    }
+    submitPlay(sel, null);
+    return;
+  }
   const info = classify(sel);
   if (!info) {
     setError("유효한 조합이 아닙니다.");
@@ -724,7 +791,7 @@ draw();
 boot();
 
 // ---------- 새 버전 감지 ----------
-const APP_VERSION = 1;
+const APP_VERSION = 2;
 function reloadForUpdate() {
   location.replace(location.pathname + "?u=" + Date.now());
 }

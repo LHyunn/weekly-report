@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>티츄</title>
-<link rel="stylesheet" href="style.css?v=1">
-<link rel="stylesheet" href="stealth.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="stealth.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -27,6 +27,11 @@
   </section>
 
   <section id="screen-connect" class="screen hidden">
+    <div id="resume-area" class="card hidden">
+      <h2>진행 중인 게임</h2>
+      <p class="hint" id="resume-info"></p>
+      <button id="btn-resume">이어하기</button>
+    </div>
     <div class="card">
       <h2>방 만들기</h2>
       <p class="hint">방을 만들고 코드를 친구에게 알려주세요.</p>
@@ -224,6 +229,6 @@
 
 <div id="update-notice" class="hidden">새 버전이 있습니다 <button id="btn-update">새로고침</button></div>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

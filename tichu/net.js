@@ -72,9 +72,32 @@ export async function getState(gameId) {
 export async function getRoomStatus(roomId) {
   const { data, error } = await sb
     .from("rooms")
-    .select("status, current_game_id, target_score, turn_seconds")
+    .select("status, current_game_id, target_score, turn_seconds, created_by")
     .eq("id", roomId)
     .single();
   if (error) throw error.message;
   return data;
+}
+
+// 내가 참여 중인 진행 방(대기실/게임 중) 조회 — 접속 화면의 "이어하기"용
+export async function getMyActiveRoom(userId) {
+  const { data, error } = await sb
+    .from("room_seats")
+    .select("room_id, seat, user_id, rooms(code, status, current_game_id)")
+    .eq("user_id", userId)
+    .order("joined_at", { ascending: false })
+    .limit(5);
+  if (error) throw error.message;
+  const active = (data || []).find(
+    (r) => r.rooms && (r.rooms.status === "lobby" || r.rooms.status === "playing")
+  );
+  return active
+    ? {
+        roomId: active.room_id,
+        seat: active.seat,
+        code: active.rooms.code,
+        status: active.rooms.status,
+        gameId: active.rooms.current_game_id,
+      }
+    : null;
 }
