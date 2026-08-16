@@ -2,8 +2,8 @@
 // overlay-wish는 서버 상태(phase)로 표시되지 않는 순수 로컬 플로우라 app.js가 직접 제어하며,
 // 이 파일은 절대 건드리지 않는다.
 
-import { sortHand, classify } from "./rules.js?v=3";
-import { renderStealthGame } from "./stealth.js?v=3";
+import { sortHand, classify } from "./rules.js?v=4";
+import { renderStealthGame } from "./stealth.js?v=4";
 
 const el = (id) => document.getElementById(id);
 const RANK_LABEL = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -96,6 +96,7 @@ function renderGame(S) {
   restoreControlButtons();
   renderScoreboard(S);
   renderOpponents(S);
+  renderMyTichu(S);
   renderTrick(S);
   renderMyHand(S);
   renderExchangeSlots(S);
@@ -146,13 +147,25 @@ function renderOpponents(S) {
     badge.textContent = "";
     badge.className = "op-tichu";
     if (p && p.tichu === 2) {
-      badge.textContent = "그랜드티츄";
+      badge.textContent = "라지 티츄";
       badge.classList.add("b-grand");
     } else if (p && p.tichu === 1) {
-      badge.textContent = "티츄";
+      badge.textContent = "스몰 티츄";
       badge.classList.add("b-tichu");
     }
   });
+}
+
+// 내 선언 상태 뱃지 (상대 뱃지는 renderOpponents가 담당)
+function renderMyTichu(S) {
+  const badge = el("my-tichu");
+  const me = S.my.seat != null ? S.game.players[S.my.seat] : null;
+  if (!me || !me.tichu) {
+    badge.classList.add("hidden");
+    return;
+  }
+  badge.textContent = me.tichu === 2 ? "라지 티츄 선언 중" : "스몰 티츄 선언 중";
+  badge.className = me.tichu === 2 ? "my-tichu-badge grand" : "my-tichu-badge";
 }
 
 function renderTrick(S) {
@@ -241,9 +254,11 @@ function renderControls(S) {
   el("btn-play").disabled = !(S.my.selection.length > 0 && (myTurn || bombSelected));
   el("btn-pass").disabled = !(myTurn && trickOpen && S.game.round.pendingDragonSeat == null);
   const me = S.game.players[S.my.seat];
+  // 스몰 티츄는 첫 카드를 내기 전(14장 보유)까지만 — 그 후엔 버튼 자체를 숨긴다
   const canTichu =
     !!me && me.tichu === 0 && S.my.hand.length === 14 && S.game.round.phase !== "grand";
   el("btn-tichu").disabled = !canTichu;
+  el("btn-tichu").classList.toggle("hidden", !canTichu);
 }
 
 function isGrandDecided(S) {

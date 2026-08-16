@@ -494,6 +494,26 @@ button:disabled {
   background: var(--gold);
 }
 
+/* 내 티츄 선언 뱃지 */
+.my-tichu-badge {
+  width: fit-content;
+  margin: 4px auto 0;
+  padding: 4px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #241c0d;
+  background: linear-gradient(180deg, var(--gold), var(--gold-deep));
+  box-shadow: 0 0 14px var(--gold-soft);
+}
+
+.my-tichu-badge.grand {
+  color: #f6ecdf;
+  background: linear-gradient(180deg, var(--wine-hi), var(--wine));
+  box-shadow: 0 0 14px rgba(151, 50, 62, 0.5);
+}
+
 /* ---------- 내 손패 ---------- */
 #my-hand {
   display: flex;

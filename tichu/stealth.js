@@ -70,9 +70,12 @@ function statusText(S) {
       ? turnPlayer.nickname + "님 검수 진행 중"
       : "";
   }
-  const anyTichu = (S.game.players || []).some((p) => p.tichu > 0);
-  if (anyTichu && phase !== "scored" && S.game.status !== "finished") {
-    text += " · 긴급 발주 접수";
+  if (phase !== "scored" && S.game.status !== "finished") {
+    if (me && me.tichu > 0) {
+      text += me.tichu === 2 ? " · 내 초긴급 발주 진행" : " · 내 긴급 발주 진행";
+    } else if ((S.game.players || []).some((p) => p.tichu > 0)) {
+      text += " · 긴급 발주 접수";
+    }
   }
   return text;
 }
@@ -105,7 +108,7 @@ export function stealthButtonLabels(on) {
   const map = {
     "btn-play": ["내기", "승인"],
     "btn-pass": ["패스", "보류"],
-    "btn-tichu": ["티츄!", "긴급"],
+    "btn-tichu": ["스몰 티츄", "긴급"],
   };
   for (const id in map) {
     const btn = el(id);

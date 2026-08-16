@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>티츄</title>
-<link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="stealth.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="stealth.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -124,20 +124,22 @@
       <div id="trick-area"></div>
       <div id="turn-indicator-normal" class="turn-indicator"></div>
       <div id="turn-timer" class="turn-indicator hidden"></div>
+      <div id="my-tichu" class="hidden"></div>
       <div id="my-hand"></div>
       <div id="game-controls">
         <button id="btn-play">내기</button>
         <button id="btn-pass">패스</button>
-        <button id="btn-tichu">티츄!</button>
+        <button id="btn-tichu">스몰 티츄</button>
       </div>
     </div>
 
     <div id="overlay-grand" class="overlay hidden">
       <div class="card">
-        <h2>그랜드 티츄?</h2>
+        <h2>라지 티츄?</h2>
+        <p class="hint">처음 8장만 보고 선언합니다. 이번 라운드 1등이면 +200점, 실패하면 −200점.</p>
         <div id="grand-hand"></div>
         <div class="btn-row">
-          <button id="btn-grand-yes">그랜드 티츄</button>
+          <button id="btn-grand-yes">라지 티츄 선언</button>
           <button id="btn-grand-no">선언 안 함</button>
         </div>
       </div>
@@ -229,6 +231,6 @@
 
 <div id="update-notice" class="hidden">새 버전이 있습니다 <button id="btn-update">새로고침</button></div>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
